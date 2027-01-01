@@ -10,6 +10,7 @@ import {
   buildUnifiedNotchFillPath,
   buildUnifiedNotchStrokePath,
   ConcaveNotchShell,
+  STATE_DIMENSIONS,
 } from "@/windows/notch/ConcaveNotchShell";
 
 const sampleMedia: MediaState = {
@@ -18,16 +19,19 @@ const sampleMedia: MediaState = {
 };
 
 describe("ConcaveNotchShell", () => {
-  it("generates a single unified seam-free SVG path for fill and outer stroke", () => {
-    const fillD = buildUnifiedNotchFillPath(136, 24, 12, 12);
-    const strokeD = buildUnifiedNotchStrokePath(136, 24, 12, 12);
+  it("generates a single unified seam-free SVG path and uses enlarged dimensions", () => {
+    const fillD = buildUnifiedNotchFillPath(168, 30, 14, 13);
+    const strokeD = buildUnifiedNotchStrokePath(168, 30, 14, 13);
     expect(fillD.startsWith("M 0 0")).toBe(true);
     expect(fillD.endsWith("Z")).toBe(true);
     expect(strokeD.endsWith("Z")).toBe(false);
+    expect(STATE_DIMENSIONS.idle.width).toBeGreaterThanOrEqual(160);
+    expect(STATE_DIMENSIONS.compact.width).toBeGreaterThanOrEqual(300);
+    expect(STATE_DIMENSIONS.expanded.width).toBeGreaterThanOrEqual(410);
   });
 
-  it("renders idle state when no media is active and hides on fullscreen", () => {
-    const { rerender } = render(
+  it("renders a clean idle silhouette with no inner bar/line and hides on fullscreen", () => {
+    const { container, rerender } = render(
       <ConcaveNotchShell
         config={{ ...DEFAULT_CONFIG.notch, enabled: true }}
         media={null}
@@ -37,6 +41,9 @@ describe("ConcaveNotchShell", () => {
     expect(
       screen.getByTestId("notch-stage").getAttribute("data-visual-state")
     ).toBe("idle");
+    // No media layer and no horizontal idle line inside idle state
+    expect(screen.queryByTestId("notch-media-persistent")).toBeNull();
+    expect(container.querySelectorAll("span").length).toBe(0);
 
     rerender(
       <ConcaveNotchShell
@@ -55,7 +62,7 @@ describe("ConcaveNotchShell", () => {
     ).toBe("hidden");
   });
 
-  it("morphs smoothly from compact to expanded on hover, dispatches playback controls, and causes zero re-renders on pointermove", () => {
+  it("keeps artwork, title, and equalizer continuously mounted (zero blink) across compact <-> expanded transitions and causes zero re-renders on pointermove", () => {
     vi.useFakeTimers();
     try {
       const onControl = vi.fn();
@@ -71,11 +78,20 @@ describe("ConcaveNotchShell", () => {
       const shell = screen.getByTestId("kova-notch-shell");
       expect(stage.getAttribute("data-visual-state")).toBe("compact");
 
+      const artworkNodeBefore = screen.getByTestId("notch-media-artwork");
+      const titleNodeBefore = screen.getByTestId("notch-media-title");
+      const eqNodeBefore = screen.getByTestId("notch-media-eq");
+
       fireEvent.pointerEnter(shell);
       act(() => {
         vi.advanceTimersByTime(100);
       });
       expect(stage.getAttribute("data-visual-state")).toBe("expanded");
+
+      // Exact same DOM node references prove zero unmounting/blinking during morph
+      expect(screen.getByTestId("notch-media-artwork")).toBe(artworkNodeBefore);
+      expect(screen.getByTestId("notch-media-title")).toBe(titleNodeBefore);
+      expect(screen.getByTestId("notch-media-eq")).toBe(eqNodeBefore);
 
       const rendersBeforeMove = Number(stage.getAttribute("data-render-count"));
       for (let i = 0; i < 15; i += 1) {
@@ -86,28 +102,76 @@ describe("ConcaveNotchShell", () => {
 
       fireEvent.click(screen.getByTestId("notch-play-pause"));
       expect(onControl).toHaveBeenCalledWith("play_pause");
+
+      // Collapse back to compact: elements remain the exact same mounted nodes
+      fireEvent.pointerLeave(shell);
+      act(() => {
+        vi.advanceTimersByTime(260);
+      });
+      expect(stage.getAttribute("data-visual-state")).toBe("compact");
+      expect(screen.getByTestId("notch-media-artwork")).toBe(artworkNodeBefore);
+      expect(screen.getByTestId("notch-media-title")).toBe(titleNodeBefore);
+      expect(screen.getByTestId("notch-media-eq")).toBe(eqNodeBefore);
     } finally {
       vi.useRealTimers();
     }
   });
+
+  it("renders optical water-droplet Liquid Glass layers when surfaceStyle is liquidGlass", () => {
+    render(
+      <ConcaveNotchShell
+        config={{
+          ...DEFAULT_CONFIG.notch,
+          enabled: true,
+          surfaceStyle: "liquidGlass",
+        }}
+        media={sampleMedia}
+        onMediaControl={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByTestId("notch-stage").getAttribute("data-surface-style")
+    ).toBe("liquidGlass");
+    expect(screen.getByTestId("notch-liquid-glass-fx")).toBeTruthy();
+  });
 });
 
 describe("TelemetryCardView", () => {
-  it("defaults to English, removes GPU/1s footer clutter, supports Indonesian, and handles all edge states", () => {
+  it("renders with zero outer drop shadow, supports Dark/Light & Liquid Glass, EN/ID, and handles all edge states", () => {
     const normalSnap = buildFakeTelemetrySnapshot("normal", 1);
     const { rerender } = render(
       <TelemetryCardView
         config={DEFAULT_CONFIG.telemetry}
         snapshot={normalSnap}
         language="en"
+        theme="dark"
       />
     );
+    const card = screen.getByTestId("kova-flyout-card");
+    expect(card.className).toContain("shadow-none");
+    expect(card.className).not.toContain("shadow-[");
     expect(screen.getByTestId("flyout-tile-cpu")).toBeTruthy();
     expect(screen.getByText("Battery")).toBeTruthy();
     expect(screen.getByText("Network")).toBeTruthy();
-    // Verify removed GPU name & 1s footer clutter do NOT appear
     expect(screen.queryByText("AMD Radeon(TM) Graphics")).toBeNull();
     expect(screen.queryByText("1s")).toBeNull();
+
+    // Light + Liquid Glass mode
+    rerender(
+      <TelemetryCardView
+        config={{ ...DEFAULT_CONFIG.telemetry, surfaceStyle: "liquidGlass" }}
+        snapshot={normalSnap}
+        language="en"
+        theme="light"
+      />
+    );
+    expect(screen.getByTestId("kova-flyout-card").getAttribute("data-theme")).toBe(
+      "light"
+    );
+    expect(
+      screen.getByTestId("kova-flyout-card").getAttribute("data-surface-style")
+    ).toBe("liquidGlass");
+    expect(screen.getByTestId("flyout-liquid-glass-sheen")).toBeTruthy();
 
     // Switch to Indonesian
     rerender(
@@ -115,6 +179,7 @@ describe("TelemetryCardView", () => {
         config={DEFAULT_CONFIG.telemetry}
         snapshot={normalSnap}
         language="id"
+        theme="dark"
       />
     );
     expect(screen.getByText("Baterai")).toBeTruthy();
