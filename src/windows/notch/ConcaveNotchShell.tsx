@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   animate,
   AnimatePresence,
@@ -13,6 +13,10 @@ import {
   PlayIcon,
   PrevTrackIcon,
 } from "@/components/icons/KovaIcons";
+import {
+  LiquidGlassCanvas,
+  type LiquidPointerState,
+} from "@/components/ui/LiquidGlassCanvas";
 import { getTranslations } from "@/i18n/translations";
 import { extractAmbientRgbFromImage } from "@/lib/colorExtract";
 import {
@@ -41,22 +45,22 @@ interface ConcaveNotchShellProps {
   onInteractiveRectChange?: (rect: InteractiveRect) => void;
 }
 
-const CANVAS_WIDTH = 460;
-const EAR_RADIUS = 12;
+export const NOTCH_CANVAS_WIDTH = 560;
+const EAR_RADIUS = 13;
 const BEZIER_K = 0.55228475;
 
-const STATE_DIMENSIONS: Record<
+export const STATE_DIMENSIONS: Record<
   Exclude<NotchVisualState, "hidden">,
   { width: number; height: number; radius: number }
 > = {
-  idle: { width: 136, height: 24, radius: 12 },
-  compact: { width: 268, height: 36, radius: 16 },
-  expanded: { width: 380, height: 144, radius: 24 },
+  idle: { width: 168, height: 30, radius: 14 },
+  compact: { width: 304, height: 42, radius: 18 },
+  expanded: { width: 416, height: 156, radius: 26 },
 };
 
 /**
  * Builds ONE continuous, seam-free SVG silhouette combining the left concave bezel ear,
- * bottom rounded corners, and right concave bezel ear into a single closed obsidian path.
+ * bottom rounded corners, and right concave bezel ear into a single closed path.
  */
 export function buildUnifiedNotchFillPath(
   w: number,
@@ -86,7 +90,7 @@ export function buildUnifiedNotchFillPath(
 
 /**
  * Builds the matching open outer perimeter stroke (omitting the top bezel y=0 chord),
- * so subtle edge highlight & ambient rim light flow continuously around both ears and bottom.
+ * so subtle edge highlight, Fresnel glass rim, and ambient light flow continuously.
  */
 export function buildUnifiedNotchStrokePath(
   w: number,
@@ -100,7 +104,7 @@ export function buildUnifiedNotchStrokePath(
   const cE = e * BEZIER_K;
   const cR = effR * BEZIER_K;
   const totalW = safeW + e * 2;
-  const bottomY = safeH - 0.6;
+  const bottomY = safeH - 0.7;
 
   return [
     `M 0.5 0.6`,
@@ -126,8 +130,12 @@ export function ConcaveNotchShell({
 }: ConcaveNotchShellProps) {
   const tr = getTranslations(language);
   const uid = useId().replace(/:/g, "");
+  const clipId = `kova-clip-${uid}`;
+  const glowBlurId = `kova-glow-blur-${uid}`;
   const rimGradId = `kova-rim-${uid}`;
+  const haloGradId = `kova-halo-${uid}`;
   const bloomGradId = `kova-bloom-${uid}`;
+  const glassStrokeGradId = `kova-glass-stroke-${uid}`;
 
   const shouldReduceMotion = useReducedMotion();
   const [hovered, setHovered] = useState(false);
@@ -138,20 +146,34 @@ export function ConcaveNotchShell({
   const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shellRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const clipPathRef = useRef<SVGPathElement | null>(null);
   const fillPathRef = useRef<SVGPathElement | null>(null);
   const baseStrokeRef = useRef<SVGPathElement | null>(null);
+  const haloPathRef = useRef<SVGPathElement | null>(null);
   const rimPathRef = useRef<SVGPathElement | null>(null);
   const bloomPathRef = useRef<SVGPathElement | null>(null);
   const rimGradRef = useRef<SVGRadialGradientElement | null>(null);
+  const haloGradRef = useRef<SVGRadialGradientElement | null>(null);
   const bloomGradRef = useRef<SVGRadialGradientElement | null>(null);
   const contentBoxRef = useRef<HTMLDivElement | null>(null);
 
   const rafIdRef = useRef<number | null>(null);
-  const pointerCoordsRef = useRef({ x: 80, y: 20 });
+  const pointerCoordsRef = useRef<LiquidPointerState>({
+    x: 110,
+    y: 24,
+    hovered: false,
+  });
+  const liveRectRef = useRef<InteractiveRect>({
+    x: 180,
+    y: 0,
+    width: 194,
+    height: 30,
+  });
   const prevAreaRef = useRef(0);
   const renderCountRef = useRef(0);
   renderCountRef.current += 1;
 
+  const isLiquidGlass = config.surfaceStyle === "liquidGlass";
   const hasMedia = media !== null && media.status !== "stopped";
   const isPlaying = media?.status === "playing";
 
@@ -168,6 +190,10 @@ export function ConcaveNotchShell({
   } else {
     visualState = "hidden";
   }
+
+  const isExpanded = visualState === "expanded";
+  const showMediaLayer =
+    media !== null && (visualState === "compact" || visualState === "expanded");
 
   const scale = previewMode ? 1 : config.scale;
   const baseDim =
@@ -197,6 +223,13 @@ export function ConcaveNotchShell({
     const fillD = buildUnifiedNotchFillPath(w, h, r, ear);
     const strokeD = buildUnifiedNotchStrokePath(w, h, r, ear);
 
+    liveRectRef.current = {
+      x: Math.max(0, (NOTCH_CANVAS_WIDTH - totalW) / 2),
+      y: 0,
+      width: totalW,
+      height: h,
+    };
+
     if (shellRef.current) {
       shellRef.current.style.width = `${totalW.toFixed(2)}px`;
       shellRef.current.style.height = `${h.toFixed(2)}px`;
@@ -209,44 +242,48 @@ export function ConcaveNotchShell({
         `0 0 ${totalW.toFixed(2)} ${h.toFixed(2)}`
       );
     }
+    if (clipPathRef.current) clipPathRef.current.setAttribute("d", fillD);
     if (fillPathRef.current) fillPathRef.current.setAttribute("d", fillD);
     if (bloomPathRef.current) bloomPathRef.current.setAttribute("d", fillD);
     if (baseStrokeRef.current) baseStrokeRef.current.setAttribute("d", strokeD);
+    if (haloPathRef.current) haloPathRef.current.setAttribute("d", strokeD);
     if (rimPathRef.current) rimPathRef.current.setAttribute("d", strokeD);
 
     if (contentBoxRef.current) {
       contentBoxRef.current.style.left = `${ear.toFixed(2)}px`;
       contentBoxRef.current.style.width = `${w.toFixed(2)}px`;
       contentBoxRef.current.style.height = `${h.toFixed(2)}px`;
+      contentBoxRef.current.style.borderBottomLeftRadius = `${r.toFixed(2)}px`;
+      contentBoxRef.current.style.borderBottomRightRadius = `${r.toFixed(2)}px`;
     }
   }, [wVal, hVal, rVal, ear]);
 
-  // Animate width, height, and corner radius with asymmetric liquid spring physics (stretch vs shrink)
+  const nextArea = targetWidth * targetHeight;
+  const isExpanding = nextArea >= prevAreaRef.current;
+
+  const morphSpring = shouldReduceMotion
+    ? { duration: 0.16, ease: "easeOut" as const }
+    : isExpanding
+      ? {
+          type: "spring" as const,
+          stiffness: 205,
+          damping: 22,
+          mass: 0.94,
+        }
+      : {
+          type: "spring" as const,
+          stiffness: 245,
+          damping: 26,
+          mass: 0.88,
+        };
+
+  // Animate width, height, and corner radius with synchronized liquid spring physics
   useEffect(() => {
-    const nextArea = targetWidth * targetHeight;
-    const isExpanding = nextArea >= prevAreaRef.current;
     prevAreaRef.current = nextArea;
 
-    // Slight elastic stretch when expanding; calm, clean tuck when shrinking
-    const transition = shouldReduceMotion
-      ? { duration: 0.16, ease: "easeOut" as const }
-      : isExpanding
-        ? {
-            type: "spring" as const,
-            stiffness: 215,
-            damping: 22,
-            mass: 0.94,
-          }
-        : {
-            type: "spring" as const,
-            stiffness: 255,
-            damping: 27,
-            mass: 0.86,
-          };
-
-    const c1 = animate(wVal, targetWidth, transition);
-    const c2 = animate(hVal, targetHeight, transition);
-    const c3 = animate(rVal, targetRadius, transition);
+    const c1 = animate(wVal, targetWidth, morphSpring);
+    const c2 = animate(hVal, targetHeight, morphSpring);
+    const c3 = animate(rVal, targetRadius, morphSpring);
 
     const u1 = wVal.on("change", applyGeometryToDom);
     const u2 = hVal.on("change", applyGeometryToDom);
@@ -261,6 +298,7 @@ export function ConcaveNotchShell({
       u2();
       u3();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     targetWidth,
     targetHeight,
@@ -272,11 +310,15 @@ export function ConcaveNotchShell({
     applyGeometryToDom,
   ]);
 
+  useEffect(() => {
+    applyGeometryToDom();
+  }, [isLiquidGlass, applyGeometryToDom]);
+
   // Extract subtle album ambient color when in adaptive mode
   useEffect(() => {
     let active = true;
     if (config.glowMode === "neutral") {
-      setAmbientRgb("214, 222, 235");
+      setAmbientRgb("220, 230, 246");
       return;
     }
     if (config.glowMode === "accent") {
@@ -288,7 +330,7 @@ export function ConcaveNotchShell({
         if (active) setAmbientRgb(rgb);
       });
     } else {
-      setAmbientRgb("203, 213, 225");
+      setAmbientRgb("214, 226, 244");
     }
     return () => {
       active = false;
@@ -319,7 +361,7 @@ export function ConcaveNotchShell({
       return;
     }
     const totalW = targetWidth + ear * 2;
-    const x = Math.max(0, (CANVAS_WIDTH - totalW) / 2);
+    const x = Math.max(0, (NOTCH_CANVAS_WIDTH - totalW) / 2);
     onInteractiveRectChange({
       x,
       y: 0,
@@ -336,11 +378,11 @@ export function ConcaveNotchShell({
   ]);
 
   const handlePointerEnter = () => {
+    pointerCoordsRef.current.hovered = true;
     if (leaveTimerRef.current) {
       clearTimeout(leaveTimerRef.current);
       leaveTimerRef.current = null;
     }
-    // In automated tests / quick hover on idle, respond smoothly with a tiny deliberate intent pause
     if (hasMedia && !forcedState) {
       if (enterTimerRef.current) clearTimeout(enterTimerRef.current);
       enterTimerRef.current = setTimeout(() => {
@@ -352,6 +394,7 @@ export function ConcaveNotchShell({
   };
 
   const handlePointerLeave = () => {
+    pointerCoordsRef.current.hovered = false;
     if (enterTimerRef.current) {
       clearTimeout(enterTimerRef.current);
       enterTimerRef.current = null;
@@ -362,14 +405,14 @@ export function ConcaveNotchShell({
     }, 220);
   };
 
-  // Zero-re-render SVG radialGradient coordinate update via rAF
+  // Zero-re-render SVG radialGradient + WebGL pointer uniform coordinate update via rAF
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!config.glowEnabled || !shellRef.current) return;
+    if (!config.glowEnabled && !isLiquidGlass) return;
+    if (!shellRef.current) return;
     const rect = shellRef.current.getBoundingClientRect();
-    pointerCoordsRef.current = {
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-    };
+    pointerCoordsRef.current.x = e.clientX - rect.left;
+    pointerCoordsRef.current.y = e.clientY - rect.top;
+    pointerCoordsRef.current.hovered = true;
 
     if (rafIdRef.current !== null) return;
     rafIdRef.current = requestAnimationFrame(() => {
@@ -382,12 +425,26 @@ export function ConcaveNotchShell({
         rimGradRef.current.setAttribute("cx", cx);
         rimGradRef.current.setAttribute("cy", cy);
       }
+      if (haloGradRef.current) {
+        haloGradRef.current.setAttribute("cx", cx);
+        haloGradRef.current.setAttribute("cy", cy);
+      }
       if (bloomGradRef.current) {
         bloomGradRef.current.setAttribute("cx", cx);
         bloomGradRef.current.setAttribute("cy", cy);
       }
     });
   };
+
+  const liveCaptureConfig = useMemo(
+    () => ({
+      windowLabel: "notch" as const,
+      getRect: () => liveRectRef.current,
+      intervalMs: hovered ? 65 : 150,
+      enabled: !previewMode && isLiquidGlass && visualState !== "hidden",
+    }),
+    [hovered, previewMode, isLiquidGlass, visualState]
+  );
 
   const currentPosSecs = interpolateMediaPosition(media, nowMs);
   const progressRatio =
@@ -408,15 +465,21 @@ export function ConcaveNotchShell({
     targetRadius,
     ear
   );
-  const rimAlpha = Math.min(0.68, 0.24 + config.glowIntensity * 0.42);
-  const bloomAlpha = Math.min(0.16, 0.04 + config.glowIntensity * 0.11);
+
+  // Stronger, tangible ambient light intensity curves (core rim + soft outer halo + surface wash)
+  const rimAlpha = Math.min(1.0, 0.52 + config.glowIntensity * 0.48);
+  const haloAlpha = Math.min(0.88, 0.32 + config.glowIntensity * 0.56);
+  const bloomAlpha = Math.min(0.38, 0.14 + config.glowIntensity * 0.24);
   const glowVisible = config.glowEnabled && hovered;
+
+  const s = scale;
 
   return (
     <div
       className="relative flex w-full justify-center"
       data-testid="notch-stage"
       data-visual-state={visualState}
+      data-surface-style={config.surfaceStyle}
       data-render-count={renderCountRef.current}
     >
       <motion.div
@@ -439,16 +502,39 @@ export function ConcaveNotchShell({
         style={{
           width: initialTotalW,
           height: targetHeight,
-          filter:
-            visualState === "expanded"
-              ? "drop-shadow(0 16px 32px rgba(0, 0, 0, 0.56))"
+          filter: isLiquidGlass
+            ? undefined
+            : visualState === "expanded"
+              ? "drop-shadow(0 16px 32px rgba(0, 0, 0, 0.54))"
               : visualState === "compact"
-                ? "drop-shadow(0 7px 16px rgba(0, 0, 0, 0.42))"
-                : "drop-shadow(0 2px 6px rgba(0, 0, 0, 0.32))",
+                ? "drop-shadow(0 7px 16px rgba(0, 0, 0, 0.4))"
+                : "drop-shadow(0 2px 6px rgba(0, 0, 0, 0.28))",
           transition: "filter 340ms cubic-bezier(0.23, 1, 0.32, 1)",
         }}
       >
-        {/* Single Unified Seamless Bezel-Merged SVG Silhouette + Ambient Light */}
+        {/* Option 1: True GPU WebGL Snell's Law Liquid Glass (Live Desktop Refraction) clipped to exact concave path */}
+        {isLiquidGlass && (
+          <div
+            data-testid="notch-liquid-glass-fx"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden"
+            style={{
+              clipPath: `url(#${clipId})`,
+            }}
+          >
+            <LiquidGlassCanvas
+              mode="notch"
+              theme="dark"
+              cornerRadius={targetRadius}
+              earWidth={ear}
+              className="h-full w-full"
+              liveCapture={liveCaptureConfig}
+              pointerRef={pointerCoordsRef}
+            />
+          </div>
+        )}
+
+        {/* Single Unified Seamless Bezel-Merged SVG Silhouette + Thick Dual-Layer Ambient Light */}
         <svg
           ref={svgRef}
           width={initialTotalW}
@@ -459,13 +545,42 @@ export function ConcaveNotchShell({
           className="pointer-events-none absolute top-0 left-0 overflow-visible"
         >
           <defs>
+            <clipPath id={clipId}>
+              <path ref={clipPathRef} d={initialFillD} />
+            </clipPath>
+
+            {/* Soft luminous Gaussian blur for outer ambient halo */}
+            <filter
+              id={glowBlurId}
+              x="-30%"
+              y="-30%"
+              width="160%"
+              height="160%"
+            >
+              <feGaussianBlur stdDeviation="3.8" />
+            </filter>
+
+            {/* Crisp Liquid Glass outer hairline sheen */}
+            <linearGradient
+              id={glassStrokeGradId}
+              x1="0%"
+              y1="0%"
+              x2="0%"
+              y2="100%"
+            >
+              <stop offset="0%" stopColor="rgba(255, 255, 255, 0.25)" />
+              <stop offset="50%" stopColor="rgba(235, 246, 255, 0.58)" />
+              <stop offset="100%" stopColor="rgba(255, 255, 255, 0.85)" />
+            </linearGradient>
+
+            {/* Core Rim Light Gradient (Thick & Vivid) */}
             <radialGradient
               ref={rimGradRef}
               id={rimGradId}
               gradientUnits="userSpaceOnUse"
               cx={initialTotalW / 2}
               cy={targetHeight}
-              r="125"
+              r="185"
             >
               <stop
                 offset="0%"
@@ -473,9 +588,9 @@ export function ConcaveNotchShell({
                 stopOpacity={rimAlpha}
               />
               <stop
-                offset="52%"
+                offset="45%"
                 stopColor={`rgb(${ambientRgb})`}
-                stopOpacity={0.08}
+                stopOpacity={rimAlpha * 0.42}
               />
               <stop
                 offset="100%"
@@ -484,18 +599,50 @@ export function ConcaveNotchShell({
               />
             </radialGradient>
 
+            {/* Soft Outer Halo Glow Gradient */}
+            <radialGradient
+              ref={haloGradRef}
+              id={haloGradId}
+              gradientUnits="userSpaceOnUse"
+              cx={initialTotalW / 2}
+              cy={targetHeight}
+              r="195"
+            >
+              <stop
+                offset="0%"
+                stopColor={`rgb(${ambientRgb})`}
+                stopOpacity={haloAlpha}
+              />
+              <stop
+                offset="55%"
+                stopColor={`rgb(${ambientRgb})`}
+                stopOpacity={haloAlpha * 0.28}
+              />
+              <stop
+                offset="100%"
+                stopColor={`rgb(${ambientRgb})`}
+                stopOpacity={0}
+              />
+            </radialGradient>
+
+            {/* Interior Surface Ambient Wash */}
             <radialGradient
               ref={bloomGradRef}
               id={bloomGradId}
               gradientUnits="userSpaceOnUse"
               cx={initialTotalW / 2}
-              cy={targetHeight * 0.8}
-              r="150"
+              cy={targetHeight * 0.72}
+              r="205"
             >
               <stop
                 offset="0%"
                 stopColor={`rgb(${ambientRgb})`}
                 stopOpacity={bloomAlpha}
+              />
+              <stop
+                offset="55%"
+                stopColor={`rgb(${ambientRgb})`}
+                stopOpacity={bloomAlpha * 0.3}
               />
               <stop
                 offset="100%"
@@ -505,10 +652,14 @@ export function ConcaveNotchShell({
             </radialGradient>
           </defs>
 
-          {/* 1. Pure Obsidian Unified Body + Concave Shoulders (Zero Seams) */}
-          <path ref={fillPathRef} d={initialFillD} fill="#050507" />
+          {/* 1. Unified Obsidian Body (Transparent in Liquid Glass so WebGL refraction shines through!) */}
+          <path
+            ref={fillPathRef}
+            d={initialFillD}
+            fill={isLiquidGlass ? "transparent" : "#050507"}
+          />
 
-          {/* 2. Subtle Interior Surface Ambient Bloom */}
+          {/* 2. Interior Surface Ambient Wash (Boosted for clear tactile feedback) */}
           <path
             ref={bloomPathRef}
             data-testid="notch-ambient-bloom"
@@ -516,35 +667,56 @@ export function ConcaveNotchShell({
             fill={`url(#${bloomGradId})`}
             style={{
               opacity: glowVisible ? 1 : 0,
-              transition: "opacity 280ms cubic-bezier(0.23, 1, 0.32, 1)",
+              transition: "opacity 260ms cubic-bezier(0.23, 1, 0.32, 1)",
             }}
           />
 
-          {/* 3. Continuous Outer Hairline Contour (Only Outer Edge, Never Cuts Ears) */}
+          {/* 3. Continuous Outer Hairline Contour */}
           <path
             ref={baseStrokeRef}
             d={initialStrokeD}
-            stroke="rgba(255, 255, 255, 0.085)"
-            strokeWidth="1"
+            stroke={
+              isLiquidGlass
+                ? `url(#${glassStrokeGradId})`
+                : "rgba(255, 255, 255, 0.1)"
+            }
+            strokeWidth={isLiquidGlass ? "1.1" : "1"}
             fill="none"
           />
 
-          {/* 4. Cursor-Following Thin Ambient Rim Light Along Unified Curve */}
+          {/* 4A. Thick Soft Outer Ambient Halo (Blurred luminous edge wash) */}
+          <path
+            ref={haloPathRef}
+            data-testid="notch-ambient-halo"
+            d={initialStrokeD}
+            stroke={`url(#${haloGradId})`}
+            strokeWidth="5.4"
+            strokeLinecap="round"
+            fill="none"
+            filter={`url(#${glowBlurId})`}
+            style={{
+              opacity: glowVisible ? 1 : 0,
+              transition: "opacity 240ms cubic-bezier(0.23, 1, 0.32, 1)",
+            }}
+          />
+
+          {/* 4B. Crisp Thick Core Ambient Rim Light Along Unified Curve */}
           <path
             ref={rimPathRef}
             data-testid="notch-ambient-rim"
             d={initialStrokeD}
             stroke={`url(#${rimGradId})`}
-            strokeWidth="1.25"
+            strokeWidth="2.35"
+            strokeLinecap="round"
             fill="none"
             style={{
               opacity: glowVisible ? 1 : 0,
-              transition: "opacity 260ms cubic-bezier(0.23, 1, 0.32, 1)",
+              transition: "opacity 220ms cubic-bezier(0.23, 1, 0.32, 1)",
             }}
           />
         </svg>
 
-        {/* Choreographed Content Viewport */}
+        {/* Choreographed Content Viewport — Zero Idle Line + Continuous Non-Blinking Media Morph */}
         <div
           ref={contentBoxRef}
           className="absolute top-0 z-10 overflow-hidden"
@@ -556,81 +728,95 @@ export function ConcaveNotchShell({
             borderBottomRightRadius: targetRadius,
           }}
         >
-          <AnimatePresence mode="popLayout" initial={false}>
-            {visualState === "idle" && (
+          <AnimatePresence initial={false}>
+            {showMediaLayer && media && (
               <motion.div
-                key="notch-idle"
-                initial={{ opacity: 0, scale: 0.92 }}
-                animate={{
-                  opacity: 1,
-                  scale: 1,
-                  transition: { duration: 0.22, delay: 0.06 },
-                }}
-                exit={{ opacity: 0, transition: { duration: 0.1 } }}
-                className="flex h-full w-full items-center justify-center"
-              >
-                <span
-                  aria-hidden="true"
-                  className="h-[3px] w-7 rounded-full transition-opacity duration-250"
-                  style={{
-                    backgroundColor: `rgba(${ambientRgb}, ${hovered ? 0.34 : 0.12})`,
-                  }}
-                />
-              </motion.div>
-            )}
-
-            {visualState === "compact" && media && (
-              <motion.div
-                key="notch-compact"
+                key="notch-media-persistent"
+                data-testid="notch-media-persistent"
                 initial={
                   shouldReduceMotion
                     ? { opacity: 0 }
-                    : { opacity: 0, scale: 0.94, filter: "blur(3px)" }
+                    : { opacity: 0, scale: 0.94 }
                 }
                 animate={{
                   opacity: 1,
                   scale: 1,
-                  filter: "blur(0px)",
-                  transition: {
-                    duration: 0.24,
-                    delay: shouldReduceMotion ? 0 : 0.06,
-                    ease: [0.23, 1, 0.32, 1],
-                  },
+                  transition: { duration: 0.24, ease: [0.23, 1, 0.32, 1] },
                 }}
                 exit={{
                   opacity: 0,
-                  scale: 0.95,
-                  filter: "blur(2px)",
-                  transition: { duration: 0.1 },
+                  scale: 0.94,
+                  transition: { duration: 0.14 },
                 }}
-                className="flex h-full w-full items-center justify-between gap-2.5 px-3"
+                className="relative h-full w-full"
               >
-                <div className="flex min-w-0 items-center gap-2">
+                {/* 1. Persistent Album Artwork — glides & scales seamlessly without unmounting */}
+                <motion.div
+                  data-testid="notch-media-artwork"
+                  initial={false}
+                  animate={{
+                    left: (isExpanded ? 16 : 13) * s,
+                    top: (isExpanded ? 16 : 9) * s,
+                    width: (isExpanded ? 54 : 24) * s,
+                    height: (isExpanded ? 54 : 24) * s,
+                    borderRadius: (isExpanded ? 12 : 6) * s,
+                  }}
+                  transition={morphSpring}
+                  className="absolute overflow-hidden ring-1 ring-white/22"
+                >
                   {media.thumbnailDataUrl ? (
                     <img
                       src={media.thumbnailDataUrl}
                       alt={media.title}
-                      width={20}
-                      height={20}
-                      className="h-5 w-5 shrink-0 rounded-[5px] object-cover ring-1 ring-white/12"
+                      className="h-full w-full object-cover"
                     />
                   ) : (
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] bg-white/8 text-[#A1A8B8]">
-                      <MusicNoteIcon size={12} />
+                    <span className="flex h-full w-full items-center justify-center bg-white/[0.1] text-[#D8E0F0]">
+                      <MusicNoteIcon size={isExpanded ? 21 : 12} />
                     </span>
                   )}
-                  <span
-                    data-testid="notch-compact-title"
-                    className="truncate text-[12px] font-medium tracking-[-0.01em] text-[#F3F5F9]/92"
+                </motion.div>
+
+                {/* 2. Persistent Track Title — moves & widens continuously with zero blink */}
+                <motion.div
+                  initial={false}
+                  animate={{
+                    left: (isExpanded ? 82 : 46) * s,
+                    right: (isExpanded ? 114 : 44) * s,
+                    top: (isExpanded ? 17 : 11) * s,
+                  }}
+                  transition={morphSpring}
+                  className="absolute min-w-0"
+                >
+                  <p
+                    data-testid="notch-media-title"
+                    className="truncate tracking-[-0.015em] text-[#FFFFFF]"
+                    style={{
+                      fontSize: `${(isExpanded ? 14 : 12.5) * s}px`,
+                      fontWeight: isExpanded ? 600 : 500,
+                      lineHeight: 1.35,
+                      textShadow: isLiquidGlass
+                        ? "0 1px 6px rgba(0, 0, 0, 0.45)"
+                        : undefined,
+                      transition:
+                        "font-size 220ms cubic-bezier(0.23, 1, 0.32, 1)",
+                    }}
                   >
                     {media.title}
-                  </span>
-                </div>
+                  </p>
+                </motion.div>
 
-                {/* Live Audio Equalizer */}
-                <div
+                {/* 3. Persistent Live Equalizer — travels smoothly from compact edge to expanded top-right */}
+                <motion.div
+                  data-testid="notch-media-eq"
                   aria-hidden="true"
-                  className="flex h-3.5 shrink-0 items-end gap-[2.5px] pr-0.5"
+                  initial={false}
+                  animate={{
+                    top: (isExpanded ? 21 : 14) * s,
+                    right: (isExpanded ? 16 : 14) * s,
+                  }}
+                  transition={morphSpring}
+                  className="absolute flex h-3.5 items-end gap-[2.5px]"
                 >
                   {[0, 1, 2, 3].map((bar) => (
                     <span
@@ -640,125 +826,176 @@ export function ConcaveNotchShell({
                       className="kova-eq-bar block h-full w-[2.5px] rounded-full"
                       style={{
                         backgroundColor: isPlaying
-                          ? `rgba(${ambientRgb}, 0.88)`
-                          : "rgba(161, 168, 184, 0.38)",
+                          ? `rgba(${ambientRgb}, 0.96)`
+                          : "rgba(198, 208, 224, 0.52)",
                         transform: isPlaying ? undefined : "scaleY(0.28)",
                       }}
                     />
                   ))}
-                </div>
-              </motion.div>
-            )}
+                </motion.div>
 
-            {visualState === "expanded" && media && (
-              <motion.div
-                key="notch-expanded"
-                initial={
-                  shouldReduceMotion
-                    ? { opacity: 0 }
-                    : { opacity: 0, scale: 0.93, filter: "blur(5px)" }
-                }
-                animate={{
-                  opacity: 1,
-                  scale: 1,
-                  filter: "blur(0px)",
-                  transition: {
-                    duration: 0.28,
-                    delay: shouldReduceMotion ? 0 : 0.09,
-                    ease: [0.23, 1, 0.32, 1],
-                  },
-                }}
-                exit={{
-                  opacity: 0,
-                  scale: 0.95,
-                  filter: "blur(3px)",
-                  transition: { duration: 0.1 },
-                }}
-                className="flex h-full w-full flex-col justify-between px-4 pt-3.5 pb-3"
-              >
-                {/* Row 1: Artwork + Metadata + Source App */}
-                <div className="flex items-center gap-3">
-                  <div className="relative h-[50px] w-[50px] shrink-0">
-                    {media.thumbnailDataUrl ? (
-                      <img
-                        src={media.thumbnailDataUrl}
-                        alt={media.title}
-                        width={50}
-                        height={50}
-                        className="h-[50px] w-[50px] rounded-[11px] object-cover ring-1 ring-white/14"
-                      />
-                    ) : (
-                      <div className="flex h-[50px] w-[50px] items-center justify-center rounded-[11px] bg-white/[0.06] text-[#A1A8B8] ring-1 ring-white/10">
-                        <MusicNoteIcon size={20} />
-                      </div>
-                    )}
-                  </div>
+                {/* 4. Expanded Source App Pill */}
+                <motion.span
+                  aria-hidden={!isExpanded}
+                  initial={false}
+                  animate={{
+                    opacity: isExpanded ? 1 : 0,
+                    x: isExpanded ? 0 : 10,
+                    scale: isExpanded ? 1 : 0.88,
+                  }}
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0.14 }
+                      : {
+                          duration: isExpanded ? 0.24 : 0.12,
+                          delay: isExpanded ? 0.06 : 0,
+                          ease: [0.23, 1, 0.32, 1],
+                        }
+                  }
+                  style={{
+                    top: 17 * s,
+                    right: 40 * s,
+                    fontSize: `${10.5 * s}px`,
+                  }}
+                  className={`pointer-events-none absolute rounded-md border px-1.5 py-0.5 font-medium ${
+                    isLiquidGlass
+                      ? "border-white/30 bg-black/22 text-white"
+                      : "border-white/12 bg-white/[0.06] text-[#B4BCCB]"
+                  }`}
+                >
+                  {media.sourceApp}
+                </motion.span>
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <p
-                        data-testid="notch-expanded-title"
-                        className="truncate text-[13.5px] font-semibold tracking-[-0.015em] text-[#F3F5F9]"
-                      >
-                        {media.title}
-                      </p>
-                      <span className="shrink-0 rounded-md border border-white/10 bg-white/[0.05] px-1.5 py-0.5 text-[10px] font-medium text-[#A1A8B8]">
-                        {media.sourceApp}
-                      </span>
-                    </div>
-                    <p
-                      data-testid="notch-expanded-artist"
-                      className="mt-0.5 truncate text-[11.5px] text-[#A1A8B8]"
-                    >
-                      {media.artist || media.album || tr.overview.nowPlayingFallback}
-                    </p>
-                  </div>
-                </div>
+                {/* 5. Expanded Artist Subtitle */}
+                <motion.p
+                  data-testid="notch-expanded-artist"
+                  aria-hidden={!isExpanded}
+                  initial={false}
+                  animate={{
+                    opacity: isExpanded ? 1 : 0,
+                    y: isExpanded ? 0 : -6,
+                  }}
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0.14 }
+                      : {
+                          duration: isExpanded ? 0.24 : 0.11,
+                          delay: isExpanded ? 0.05 : 0,
+                          ease: [0.23, 1, 0.32, 1],
+                        }
+                  }
+                  style={{
+                    left: 82 * s,
+                    right: 16 * s,
+                    top: 41 * s,
+                    fontSize: `${12 * s}px`,
+                    textShadow: isLiquidGlass
+                      ? "0 1px 5px rgba(0, 0, 0, 0.45)"
+                      : undefined,
+                  }}
+                  className="pointer-events-none absolute truncate text-[#D2DAE8]"
+                >
+                  {media.artist || media.album || tr.overview.nowPlayingFallback}
+                </motion.p>
 
-                {/* Row 2: Progress Bar */}
-                <div className="flex items-center gap-2.5">
-                  <span className="kova-tabular w-8 text-[10.5px] text-[#8E96A8]">
+                {/* 6. Expanded Progress Bar */}
+                <motion.div
+                  aria-hidden={!isExpanded}
+                  initial={false}
+                  animate={{
+                    opacity: isExpanded ? 1 : 0,
+                    y: isExpanded ? 0 : -8,
+                  }}
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0.14 }
+                      : {
+                          duration: isExpanded ? 0.25 : 0.1,
+                          delay: isExpanded ? 0.07 : 0,
+                          ease: [0.23, 1, 0.32, 1],
+                        }
+                  }
+                  style={{
+                    left: 16 * s,
+                    right: 16 * s,
+                    top: 86 * s,
+                  }}
+                  className="pointer-events-none absolute flex items-center gap-2.5"
+                >
+                  <span className="kova-tabular w-8 text-[10.5px] text-[#D0D8E8]">
                     {formatDuration(currentPosSecs)}
                   </span>
-                  <div className="relative h-[3.5px] flex-1 overflow-hidden rounded-full bg-white/12">
+                  <div className="relative h-[3.5px] flex-1 overflow-hidden rounded-full bg-white/22">
                     <div
                       className="h-full origin-left rounded-full"
                       style={{
                         width: "100%",
                         transform: `scaleX(${progressRatio})`,
-                        backgroundColor: `rgba(${ambientRgb}, 0.88)`,
+                        backgroundColor: isLiquidGlass
+                          ? "rgba(255, 255, 255, 0.95)"
+                          : `rgba(${ambientRgb}, 0.94)`,
                         transition: "transform 240ms linear",
                       }}
                     />
                   </div>
-                  <span className="kova-tabular w-8 text-right text-[10.5px] text-[#8E96A8]">
+                  <span className="kova-tabular w-8 text-right text-[10.5px] text-[#D0D8E8]">
                     {media.durationSecs > 0
                       ? formatDuration(media.durationSecs)
                       : "--:--"}
                   </span>
-                </div>
+                </motion.div>
 
-                {/* Row 3: Playback Transport Controls */}
-                <div className="flex items-center justify-center gap-4">
+                {/* 7. Expanded Playback Transport Controls */}
+                <motion.div
+                  aria-hidden={!isExpanded}
+                  initial={false}
+                  animate={{
+                    opacity: isExpanded ? 1 : 0,
+                    y: isExpanded ? 0 : -10,
+                    scale: isExpanded ? 1 : 0.92,
+                  }}
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0.14 }
+                      : {
+                          duration: isExpanded ? 0.26 : 0.1,
+                          delay: isExpanded ? 0.09 : 0,
+                          ease: [0.23, 1, 0.32, 1],
+                        }
+                  }
+                  style={{
+                    left: 16 * s,
+                    right: 16 * s,
+                    bottom: 13 * s,
+                    pointerEvents: isExpanded ? "auto" : "none",
+                  }}
+                  className="absolute flex items-center justify-center gap-4"
+                >
                   <button
                     type="button"
+                    tabIndex={isExpanded ? 0 : -1}
                     aria-label={tr.media.prevAria}
                     disabled={!media.canPrev}
                     onClick={() => onMediaControl("prev")}
-                    className="kova-pressable flex h-8 w-8 items-center justify-center rounded-full text-[#C7CEDB] hover:bg-white/10 hover:text-white disabled:opacity-35"
+                    className="kova-pressable flex h-8 w-8 items-center justify-center rounded-full text-[#E2E8F4] hover:bg-white/18 hover:text-white disabled:opacity-35"
                   >
                     <PrevTrackIcon size={15} />
                   </button>
 
                   <button
                     type="button"
+                    tabIndex={isExpanded ? 0 : -1}
                     aria-label={
                       isPlaying ? tr.media.pauseAria : tr.media.playAria
                     }
                     data-testid="notch-play-pause"
                     disabled={!media.canPlayPause}
                     onClick={() => onMediaControl("play_pause")}
-                    className="kova-pressable flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.12] text-[#F3F5F9] ring-1 ring-white/14 hover:bg-white/[0.2] disabled:opacity-35"
+                    className={`kova-pressable flex h-8 w-8 items-center justify-center rounded-full text-white ring-1 disabled:opacity-35 ${
+                      isLiquidGlass
+                        ? "bg-white/24 ring-white/45 hover:bg-white/34"
+                        : "bg-white/[0.14] ring-white/18 hover:bg-white/[0.24]"
+                    }`}
                   >
                     {isPlaying ? (
                       <PauseIcon size={14} />
@@ -769,14 +1006,15 @@ export function ConcaveNotchShell({
 
                   <button
                     type="button"
+                    tabIndex={isExpanded ? 0 : -1}
                     aria-label={tr.media.nextAria}
                     disabled={!media.canNext}
                     onClick={() => onMediaControl("next")}
-                    className="kova-pressable flex h-8 w-8 items-center justify-center rounded-full text-[#C7CEDB] hover:bg-white/10 hover:text-white disabled:opacity-35"
+                    className="kova-pressable flex h-8 w-8 items-center justify-center rounded-full text-[#E2E8F4] hover:bg-white/18 hover:text-white disabled:opacity-35"
                   >
                     <NextTrackIcon size={15} />
                   </button>
-                </div>
+                </motion.div>
               </motion.div>
             )}
           </AnimatePresence>
