@@ -1,0 +1,47 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Environment & signing keys
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+*.sig
+
+# Frontend build & caches
+dist/
+dist-ssr/
+.vite/
+*.tsbuildinfo
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/schemas/
+*.exe
+*.msi
+*.pdb
+*.dmg
+*.AppImage
+
+# Local test artifacts & screenshots
+test-results/
+playwright-report/
+coverage/
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*.tmp
+*.bak
+
+# Local agent docs
+agent/
