@@ -3,14 +3,15 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Manager, PhysicalPosition, WebviewWindow};
 
-use crate::config::KovaConfig;
+use crate::config::{KovaConfig, NotchSurfaceStyle};
 use crate::state::AppState;
+use crate::windows::backdrop::set_exclude_from_capture;
 use crate::windows::geometry::{
     compute_notch_window_pos, is_cursor_inside_notch, MonitorRect,
 };
 
 pub const NOTCH_WINDOW_LABEL: &str = "notch";
-pub const NOTCH_CANVAS_LOGICAL_WIDTH: f64 = 460.0;
+pub const NOTCH_CANVAS_LOGICAL_WIDTH: f64 = 560.0;
 
 #[cfg(target_os = "windows")]
 pub fn apply_notch_win32_styles(window: &WebviewWindow) {
@@ -97,6 +98,8 @@ pub fn sync_notch_window(app: &AppHandle, state: &Arc<AppState>) {
     let is_fullscreen = state.is_fullscreen();
 
     let should_show = cfg.notch.enabled && !(cfg.notch.auto_hide_fullscreen && is_fullscreen);
+    let is_glass = matches!(cfg.notch.surface_style, NotchSurfaceStyle::LiquidGlass);
+    set_exclude_from_capture(&win, is_glass);
 
     if should_show {
         position_notch_window(app, &cfg);
@@ -173,7 +176,7 @@ pub fn spawn_notch_hit_test_loop(app: AppHandle, state: Arc<AppState>) {
             let rect = state.get_notch_rect();
 
             // Fast-path sleep when cursor is far below the top notch zone (near-zero CPU).
-            let top_zone_limit = pos.y + (230.0 * scale).round() as i32;
+            let top_zone_limit = pos.y + (250.0 * scale).round() as i32;
             if cy > top_zone_limit {
                 if currently_interactive {
                     let _ = win.set_ignore_cursor_events(true);

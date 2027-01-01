@@ -3,11 +3,13 @@ use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewWindow};
 
+use crate::config::FlyoutSurfaceStyle;
 use crate::state::AppState;
+use crate::windows::backdrop::set_exclude_from_capture;
 use crate::windows::geometry::{compute_flyout_window_pos, WorkAreaRect};
 
 pub const FLYOUT_WINDOW_LABEL: &str = "flyout";
-pub const FLYOUT_LOGICAL_WIDTH: f64 = 356.0;
+pub const FLYOUT_LOGICAL_WIDTH: f64 = 336.0;
 const BLUR_TOGGLE_DEBOUNCE_MS: u64 = 260;
 
 #[cfg(target_os = "windows")]
@@ -65,12 +67,31 @@ pub fn apply_flyout_win32_styles(window: &WebviewWindow) {
 #[cfg(not(target_os = "windows"))]
 pub fn apply_flyout_win32_styles(_window: &WebviewWindow) {}
 
+/// Configures `WDA_EXCLUDEFROMCAPTURE` when Liquid Glass is active so our WebGL optical
+/// refraction shader captures the live desktop *behind* the Flyout card with razor-sharp
+/// anti-aliased rounded corners and zero OS drop shadow.
+pub fn sync_flyout_backdrop(window: &WebviewWindow, style: FlyoutSurfaceStyle) {
+    let is_glass = matches!(style, FlyoutSurfaceStyle::LiquidGlass);
+    set_exclude_from_capture(window, is_glass);
+}
+
+pub fn sync_flyout_window_appearance(app: &AppHandle, state: &Arc<AppState>) {
+    let Some(win) = app.get_webview_window(FLYOUT_WINDOW_LABEL) else {
+        return;
+    };
+    let cfg = state.get_config();
+    sync_flyout_backdrop(&win, cfg.telemetry.surface_style);
+}
+
 pub fn position_flyout(win: &WebviewWindow) {
     let scale = win.scale_factor().unwrap_or(1.0);
     let size = win
         .outer_size()
         .map(|s| (s.width as i32, s.height as i32))
-        .unwrap_or(((FLYOUT_LOGICAL_WIDTH * scale).round() as i32, (420.0 * scale).round() as i32));
+        .unwrap_or((
+            (FLYOUT_LOGICAL_WIDTH * scale).round() as i32,
+            (420.0 * scale).round() as i32,
+        ));
 
     if let Some(work_area) = get_primary_work_area() {
         let margin = (12.0 * scale).round() as i32;
@@ -79,13 +100,15 @@ pub fn position_flyout(win: &WebviewWindow) {
     }
 }
 
-pub fn resize_flyout_height(app: &AppHandle, logical_height: f64) {
+pub fn resize_flyout_height(app: &AppHandle, state: &Arc<AppState>, logical_height: f64) {
     let Some(win) = app.get_webview_window(FLYOUT_WINDOW_LABEL) else {
         return;
     };
-    let clamped_h = logical_height.clamp(168.0, 560.0);
+    let clamped_h = logical_height.clamp(160.0, 560.0);
     let _ = win.set_size(LogicalSize::new(FLYOUT_LOGICAL_WIDTH, clamped_h));
     position_flyout(&win);
+    let cfg = state.get_config();
+    sync_flyout_backdrop(&win, cfg.telemetry.surface_style);
 }
 
 pub fn toggle_flyout(app: &AppHandle, state: &Arc<AppState>) {
@@ -113,6 +136,8 @@ pub fn toggle_flyout(app: &AppHandle, state: &Arc<AppState>) {
     let _ = win.show();
     let _ = win.set_always_on_top(true);
     apply_flyout_win32_styles(&win);
+    let cfg = state.get_config();
+    sync_flyout_backdrop(&win, cfg.telemetry.surface_style);
     let _ = win.set_focus();
     let _ = app.emit_to(FLYOUT_WINDOW_LABEL, "kova://flyout-opened", true);
 }
