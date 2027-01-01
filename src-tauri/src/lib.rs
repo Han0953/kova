@@ -120,6 +120,7 @@ pub fn run() {
             commands::dismiss_flyout,
             commands::open_dashboard,
             commands::toggle_notch_visibility,
+            commands::capture_window_backdrop,
             commands::quit_app,
         ])
         .run(tauri::generate_context!())
