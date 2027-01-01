@@ -21,6 +21,30 @@ pub enum TempUnit {
     F,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AppTheme {
+    #[default]
+    Dark,
+    Light,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NotchSurfaceStyle {
+    #[default]
+    Obsidian,
+    LiquidGlass,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FlyoutSurfaceStyle {
+    #[default]
+    Solid,
+    LiquidGlass,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct NotchConfig {
@@ -35,6 +59,7 @@ pub struct NotchConfig {
     pub glow_accent: String,
     pub glow_intensity: f64,
     pub show_idle_pill: bool,
+    pub surface_style: NotchSurfaceStyle,
 }
 
 impl Default for NotchConfig {
@@ -51,6 +76,7 @@ impl Default for NotchConfig {
             glow_accent: "#CBD5E1".to_string(),
             glow_intensity: 0.65,
             show_idle_pill: true,
+            surface_style: NotchSurfaceStyle::Obsidian,
         }
     }
 }
@@ -87,6 +113,7 @@ pub struct TelemetryConfig {
     pub tray_enabled: bool,
     pub polling_interval_ms: u64,
     pub temp_unit: TempUnit,
+    pub surface_style: FlyoutSurfaceStyle,
     pub visible_metrics: VisibleMetrics,
 }
 
@@ -96,6 +123,7 @@ impl Default for TelemetryConfig {
             tray_enabled: false,
             polling_interval_ms: 1000,
             temp_unit: TempUnit::C,
+            surface_style: FlyoutSurfaceStyle::Solid,
             visible_metrics: VisibleMetrics::default(),
         }
     }
@@ -115,6 +143,7 @@ pub struct SystemConfig {
     pub auto_start: bool,
     pub start_minimized: bool,
     pub language: Language,
+    pub theme: AppTheme,
 }
 
 impl Default for SystemConfig {
@@ -123,6 +152,7 @@ impl Default for SystemConfig {
             auto_start: false,
             start_minimized: true,
             language: Language::En,
+            theme: AppTheme::Dark,
         }
     }
 }
@@ -149,6 +179,7 @@ pub struct PartialNotchConfig {
     pub glow_accent: Option<String>,
     pub glow_intensity: Option<f64>,
     pub show_idle_pill: Option<bool>,
+    pub surface_style: Option<NotchSurfaceStyle>,
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]
@@ -169,6 +200,7 @@ pub struct PartialTelemetryConfig {
     pub tray_enabled: Option<bool>,
     pub polling_interval_ms: Option<u64>,
     pub temp_unit: Option<TempUnit>,
+    pub surface_style: Option<FlyoutSurfaceStyle>,
     pub visible_metrics: Option<PartialVisibleMetrics>,
 }
 
@@ -178,6 +210,7 @@ pub struct PartialSystemConfig {
     pub auto_start: Option<bool>,
     pub start_minimized: Option<bool>,
     pub language: Option<Language>,
+    pub theme: Option<AppTheme>,
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]
@@ -252,6 +285,9 @@ impl KovaConfig {
             if let Some(v) = n.show_idle_pill {
                 self.notch.show_idle_pill = v;
             }
+            if let Some(v) = n.surface_style {
+                self.notch.surface_style = v;
+            }
         }
 
         if let Some(t) = partial.telemetry {
@@ -263,6 +299,9 @@ impl KovaConfig {
             }
             if let Some(v) = t.temp_unit {
                 self.telemetry.temp_unit = v;
+            }
+            if let Some(v) = t.surface_style {
+                self.telemetry.surface_style = v;
             }
             if let Some(m) = t.visible_metrics {
                 if let Some(v) = m.cpu_usage {
@@ -298,6 +337,9 @@ impl KovaConfig {
             }
             if let Some(v) = s.language {
                 self.system.language = v;
+            }
+            if let Some(v) = s.theme {
+                self.system.theme = v;
             }
         }
 
@@ -348,6 +390,9 @@ mod tests {
         assert!(!cfg.system.auto_start);
         assert!(cfg.system.start_minimized);
         assert_eq!(cfg.system.language, Language::En);
+        assert_eq!(cfg.system.theme, AppTheme::Dark);
+        assert_eq!(cfg.notch.surface_style, NotchSurfaceStyle::Obsidian);
+        assert_eq!(cfg.telemetry.surface_style, FlyoutSurfaceStyle::Solid);
         assert_eq!(cfg.notch.offset_x, 0);
         assert_eq!(cfg.notch.offset_y, 0);
         assert_eq!(cfg.telemetry.polling_interval_ms, 1000);
