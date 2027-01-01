@@ -47,6 +47,9 @@ export interface KovaTranslations {
     showIdle: string;
     autoHideFullscreen: string;
     positionSection: string;
+    surfaceStyleLabel: string;
+    styleObsidian: string;
+    styleLiquidGlass: string;
     resetCenter: string;
     monitorLabel: string;
     primaryMonitorFallback: string;
@@ -69,6 +72,9 @@ export interface KovaTranslations {
   telemetrySettings: {
     title: string;
     enableTray: string;
+    surfaceStyleLabel: string;
+    styleSolid: string;
+    styleLiquidGlass: string;
     metricsSection: string;
     pollingLabel: string;
     tempUnitLabel: string;
@@ -92,6 +98,9 @@ export interface KovaTranslations {
   };
   systemSettings: {
     title: string;
+    themeLabel: string;
+    themeDark: string;
+    themeLight: string;
     languageLabel: string;
     autoStartLabel: string;
     autoStartHint: string;
@@ -171,6 +180,9 @@ const EN: KovaTranslations = {
     showIdle: "Show Idle Notch",
     autoHideFullscreen: "Auto-Hide in Fullscreen",
     positionSection: "Position & Size",
+    surfaceStyleLabel: "Notch Surface",
+    styleObsidian: "Obsidian",
+    styleLiquidGlass: "Liquid Glass",
     resetCenter: "Reset",
     monitorLabel: "Target Display",
     primaryMonitorFallback: "Primary Display",
@@ -193,6 +205,9 @@ const EN: KovaTranslations = {
   telemetrySettings: {
     title: "Telemetry",
     enableTray: "Enable System Tray Icon",
+    surfaceStyleLabel: "Tray Card Surface",
+    styleSolid: "Standard",
+    styleLiquidGlass: "Liquid Glass",
     metricsSection: "Tray Card Metrics",
     pollingLabel: "Refresh Interval",
     tempUnitLabel: "Temperature Unit",
@@ -216,6 +231,9 @@ const EN: KovaTranslations = {
   },
   systemSettings: {
     title: "System",
+    themeLabel: "Appearance",
+    themeDark: "Dark",
+    themeLight: "Light",
     languageLabel: "Language",
     autoStartLabel: "Launch at Windows Startup",
     autoStartHint:
@@ -302,6 +320,9 @@ const ID: KovaTranslations = {
     showIdle: "Tampilkan Poni saat Idle",
     autoHideFullscreen: "Auto-Hide saat Fullscreen",
     positionSection: "Posisi & Ukuran",
+    surfaceStyleLabel: "Tampilan Notch",
+    styleObsidian: "Obsidian",
+    styleLiquidGlass: "Liquid Glass",
     resetCenter: "Reset",
     monitorLabel: "Monitor Target",
     primaryMonitorFallback: "Monitor Utama",
@@ -324,6 +345,9 @@ const ID: KovaTranslations = {
   telemetrySettings: {
     title: "Telemetry",
     enableTray: "Aktifkan Ikon System Tray",
+    surfaceStyleLabel: "Tampilan Kartu Tray",
+    styleSolid: "Standar",
+    styleLiquidGlass: "Liquid Glass",
     metricsSection: "Metrik Kartu Tray",
     pollingLabel: "Interval Pembaruan",
     tempUnitLabel: "Satuan Suhu",
@@ -347,6 +371,9 @@ const ID: KovaTranslations = {
   },
   systemSettings: {
     title: "Sistem",
+    themeLabel: "Tema Tampilan",
+    themeDark: "Gelap",
+    themeLight: "Terang",
     languageLabel: "Bahasa",
     autoStartLabel: "Jalankan saat Windows Menyala",
     autoStartHint:

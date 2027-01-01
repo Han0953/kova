@@ -277,8 +277,8 @@ export function SystemIcon({ size = 16, ...props }: IconProps) {
       {...props}
     >
       <path d="M3 5.5H15M3 12.5H15" strokeLinecap="round" />
-      <circle cx="6.5" cy="5.5" r="1.8" fill="#11141B" />
-      <circle cx="11.5" cy="12.5" r="1.8" fill="#11141B" />
+      <circle cx="6.5" cy="5.5" r="1.8" fill="var(--kova-surface-1)" />
+      <circle cx="11.5" cy="12.5" r="1.8" fill="var(--kova-surface-1)" />
     </svg>
   );
 }
@@ -387,6 +387,73 @@ export function MusicNoteIcon({ size = 16, ...props }: IconProps) {
       <path d="M7.2 13.2V5.2L14 3.8V11.8" strokeLinecap="round" strokeLinejoin="round" />
       <circle cx="5.4" cy="13.2" r="1.8" />
       <circle cx="12.2" cy="11.8" r="1.8" />
+    </svg>
+  );
+}
+
+export function SunIcon({ size = 15, ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 18 18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      aria-hidden="true"
+      {...props}
+    >
+      <circle cx="9" cy="9" r="3.2" />
+      <path
+        d="M9 2.2V3.8M9 14.2V15.8M2.2 9H3.8M14.2 9H15.8M4.2 4.2L5.3 5.3M12.7 12.7L13.8 13.8M13.8 4.2L12.7 5.3M5.3 12.7L4.2 13.8"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function MoonIcon({ size = 15, ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 18 18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      aria-hidden="true"
+      {...props}
+    >
+      <path
+        d="M14.5 11.2A5.8 5.8 0 0 1 6.8 3.5a6.2 6.2 0 1 0 7.7 7.7Z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function DropletIcon({ size = 15, ...props }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 18 18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      aria-hidden="true"
+      {...props}
+    >
+      <path
+        d="M9 2.6C9 2.6 4.2 8.1 4.2 11.3a4.8 4.8 0 0 0 9.6 0C13.8 8.1 9 2.6 9 2.6Z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M6.8 11.6a2.3 2.3 0 0 0 2.2 1.8"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }

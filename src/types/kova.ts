@@ -1,6 +1,9 @@
 export type GlowMode = "adaptive" | "neutral" | "accent";
 export type TempUnit = "C" | "F";
 export type Language = "en" | "id";
+export type AppTheme = "dark" | "light";
+export type NotchSurfaceStyle = "obsidian" | "liquidGlass";
+export type FlyoutSurfaceStyle = "solid" | "liquidGlass";
 export type PlaybackStatus = "playing" | "paused" | "stopped";
 export type MediaAction = "play_pause" | "next" | "prev";
 export type BatteryStatusKind = "charging" | "discharging" | "full" | "pluggedIn";
@@ -19,6 +22,7 @@ export interface NotchConfig {
   glowAccent: string;
   glowIntensity: number;
   showIdlePill: boolean;
+  surfaceStyle: NotchSurfaceStyle;
 }
 
 export interface VisibleMetrics {
@@ -35,6 +39,7 @@ export interface TelemetryConfig {
   trayEnabled: boolean;
   pollingIntervalMs: 1000 | 2000 | 3000;
   tempUnit: TempUnit;
+  surfaceStyle: FlyoutSurfaceStyle;
   visibleMetrics: VisibleMetrics;
 }
 
@@ -42,6 +47,7 @@ export interface SystemConfig {
   autoStart: boolean;
   startMinimized: boolean;
   language: Language;
+  theme: AppTheme;
 }
 
 export interface KovaConfig {
@@ -156,11 +162,13 @@ export const DEFAULT_CONFIG: KovaConfig = {
     glowAccent: "#CBD5E1",
     glowIntensity: 0.65,
     showIdlePill: true,
+    surfaceStyle: "obsidian",
   },
   telemetry: {
     trayEnabled: false,
     pollingIntervalMs: 1000,
     tempUnit: "C",
+    surfaceStyle: "solid",
     visibleMetrics: {
       cpuUsage: true,
       cpuTemp: true,
@@ -175,5 +183,6 @@ export const DEFAULT_CONFIG: KovaConfig = {
     autoStart: false,
     startMinimized: true,
     language: "en",
+    theme: "dark",
   },
 };

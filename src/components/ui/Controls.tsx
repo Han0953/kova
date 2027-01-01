@@ -26,17 +26,28 @@ export function SpringSwitch({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`kova-pressable relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border p-0.5 transition-colors ${
-        checked
-          ? "border-white/30 bg-[#E5EAF3]"
-          : "border-white/12 bg-white/[0.06] hover:border-white/22"
-      } ${disabled ? "opacity-45" : ""}`}
+        disabled ? "opacity-45" : ""
+      }`}
+      style={{
+        backgroundColor: checked
+          ? "var(--kova-switch-on-bg)"
+          : "var(--kova-switch-off-bg)",
+        borderColor: checked
+          ? "var(--kova-switch-on-border)"
+          : "var(--kova-switch-off-border)",
+      }}
     >
       <motion.span
         layout
         transition={KOVA_SPRINGS.switchKnob}
-        className={`block h-4.5 w-4.5 rounded-full shadow-sm ${
-          checked ? "ml-auto bg-[#0A0C10]" : "mr-auto bg-[#A1A8B8]"
+        className={`block h-4.5 w-4.5 rounded-full ${
+          checked ? "ml-auto" : "mr-auto"
         }`}
+        style={{
+          backgroundColor: checked
+            ? "var(--kova-switch-on-knob)"
+            : "var(--kova-switch-off-knob)",
+        }}
       />
     </button>
   );
@@ -69,14 +80,16 @@ export function PrecisionSlider({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <span className="text-[13px] font-medium text-[#F3F5F9]">
+          <span className="text-[13px] font-medium text-[var(--kova-text-primary)]">
             {label}
           </span>
           {hint && (
-            <p className="text-[11px] text-[#7B8498] leading-snug">{hint}</p>
+            <p className="text-[11px] leading-snug text-[var(--kova-text-muted)]">
+              {hint}
+            </p>
           )}
         </div>
-        <span className="kova-tabular rounded-md border border-white/8 bg-white/[0.04] px-2 py-0.5 text-[12px] font-medium text-[#D6DCE8]">
+        <span className="kova-tabular rounded-md border border-[var(--kova-border-subtle)] bg-[var(--kova-control-bg)] px-2 py-0.5 text-[12px] font-medium text-[var(--kova-text-body)]">
           {displayValue}
         </span>
       </div>
@@ -91,7 +104,7 @@ export function PrecisionSlider({
           onChange={(e) => onChange(Number(e.target.value))}
           className="kova-range"
           style={{
-            background: `linear-gradient(to right, rgba(229,234,243,0.75) 0%, rgba(229,234,243,0.75) ${pct}%, rgba(255,255,255,0.10) ${pct}%, rgba(255,255,255,0.10) 100%)`,
+            background: `linear-gradient(to right, var(--kova-range-fill) 0%, var(--kova-range-fill) ${pct}%, var(--kova-range-track) ${pct}%, var(--kova-range-track) 100%)`,
           }}
         />
       </div>
@@ -126,7 +139,9 @@ export function SparklineChart({
   });
 
   const linePath = coords
-    .map((pt, idx) => `${idx === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`)
+    .map(
+      (pt, idx) => `${idx === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`
+    )
     .join(" ");
 
   const areaPath = `${linePath} L${width},${height} L0,${height} Z`;

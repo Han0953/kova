@@ -107,6 +107,36 @@ export const kovaBridge = {
     return invoke<boolean>("toggle_notch_visibility");
   },
 
+  async captureWindowBackdrop(
+    windowLabel: "notch" | "flyout",
+    rect: InteractiveRect
+  ): Promise<{ width: number; height: number; rgba: Uint8Array } | null> {
+    if (!isTauriRuntime()) return null;
+    try {
+      const buf = await invoke<ArrayBuffer>("capture_window_backdrop", {
+        windowLabel,
+        x: rect.x,
+        y: rect.y,
+        width: rect.width,
+        height: rect.height,
+      });
+      if (!buf || buf.byteLength <= 8) return null;
+      const view = new DataView(buf);
+      const width = view.getUint32(0, true);
+      const height = view.getUint32(4, true);
+      if (width === 0 || height === 0) return null;
+      const expected = 8 + width * height * 4;
+      if (buf.byteLength < expected) return null;
+      return {
+        width,
+        height,
+        rgba: new Uint8Array(buf, 8, width * height * 4),
+      };
+    } catch {
+      return null;
+    }
+  },
+
   async quitApp(): Promise<void> {
     if (!isTauriRuntime()) {
       getFakeSimulator().quitApp();

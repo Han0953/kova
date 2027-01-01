@@ -1,17 +1,40 @@
 @import "tailwindcss";
 
-:root {
+:root,
+.kova-theme-dark {
   --kova-notch-bg: #050507;
   --kova-surface-0: #0a0c10;
+  --kova-surface-chrome: #0d1016;
   --kova-surface-1: #11141b;
   --kova-surface-2: #171b24;
-  --kova-surface-3: #1f2430;
+  --kova-surface-inset: #0b0d12;
+  --kova-intro-bg: #080a0e;
   --kova-border-subtle: rgba(255, 255, 255, 0.08);
+  --kova-border-hairline: rgba(255, 255, 255, 0.06);
   --kova-border-hover: rgba(255, 255, 255, 0.16);
-  --kova-border-strong: rgba(255, 255, 255, 0.24);
+  --kova-border-strong: rgba(255, 255, 255, 0.26);
   --kova-text-primary: #f3f5f9;
+  --kova-text-body: #d6dce8;
   --kova-text-secondary: #a1a8b8;
   --kova-text-muted: #7b8498;
+  --kova-control-bg: rgba(255, 255, 255, 0.045);
+  --kova-control-hover: rgba(255, 255, 255, 0.095);
+  --kova-control-active: rgba(255, 255, 255, 0.12);
+  --kova-switch-on-bg: #e5eaf3;
+  --kova-switch-on-border: rgba(255, 255, 255, 0.3);
+  --kova-switch-on-knob: #0a0c10;
+  --kova-switch-off-bg: rgba(255, 255, 255, 0.06);
+  --kova-switch-off-border: rgba(255, 255, 255, 0.13);
+  --kova-switch-off-knob: #a1a8b8;
+  --kova-accent-btn-bg: #e5eaf3;
+  --kova-accent-btn-fg: #0a0c10;
+  --kova-range-fill: rgba(229, 234, 243, 0.78);
+  --kova-range-track: rgba(255, 255, 255, 0.11);
+  --kova-range-thumb: #f3f5f9;
+  --kova-range-thumb-ring: #0a0c10;
+  --kova-scroll-thumb: rgba(255, 255, 255, 0.13);
+  --kova-scroll-thumb-hover: rgba(255, 255, 255, 0.24);
+  --kova-focus-ring: rgba(226, 232, 240, 0.72);
   --kova-ok: #34d399;
   --kova-warn: #fbbf24;
   --kova-hot: #f87171;
@@ -19,6 +42,49 @@
   --kova-up: #a78bfa;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  color-scheme: dark;
+}
+
+.kova-theme-light {
+  --kova-notch-bg: #050507;
+  --kova-surface-0: #f3f5f8;
+  --kova-surface-chrome: #eaedf2;
+  --kova-surface-1: #ffffff;
+  --kova-surface-2: #f6f7fa;
+  --kova-surface-inset: #e7ebf1;
+  --kova-intro-bg: #f1f3f7;
+  --kova-border-subtle: rgba(15, 23, 42, 0.1);
+  --kova-border-hairline: rgba(15, 23, 42, 0.065);
+  --kova-border-hover: rgba(15, 23, 42, 0.19);
+  --kova-border-strong: rgba(15, 23, 42, 0.3);
+  --kova-text-primary: #0f172a;
+  --kova-text-body: #334155;
+  --kova-text-secondary: #475569;
+  --kova-text-muted: #64748b;
+  --kova-control-bg: rgba(15, 23, 42, 0.04);
+  --kova-control-hover: rgba(15, 23, 42, 0.085);
+  --kova-control-active: #ffffff;
+  --kova-switch-on-bg: #0f172a;
+  --kova-switch-on-border: rgba(15, 23, 42, 0.45);
+  --kova-switch-on-knob: #ffffff;
+  --kova-switch-off-bg: rgba(15, 23, 42, 0.12);
+  --kova-switch-off-border: rgba(15, 23, 42, 0.16);
+  --kova-switch-off-knob: #475569;
+  --kova-accent-btn-bg: #0f172a;
+  --kova-accent-btn-fg: #ffffff;
+  --kova-range-fill: rgba(15, 23, 42, 0.8);
+  --kova-range-track: rgba(15, 23, 42, 0.13);
+  --kova-range-thumb: #0f172a;
+  --kova-range-thumb-ring: #ffffff;
+  --kova-scroll-thumb: rgba(15, 23, 42, 0.16);
+  --kova-scroll-thumb-hover: rgba(15, 23, 42, 0.3);
+  --kova-focus-ring: rgba(15, 23, 42, 0.6);
+  --kova-ok: #059669;
+  --kova-warn: #d97706;
+  --kova-hot: #dc2626;
+  --kova-down: #0284c7;
+  --kova-up: #7c3aed;
+  color-scheme: light;
 }
 
 @layer base {
@@ -53,7 +119,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid rgba(226, 232, 240, 0.72);
+    outline: 2px solid var(--kova-focus-ring);
     outline-offset: 2px;
   }
 }
@@ -72,7 +138,7 @@
   transform: scale(0.96);
 }
 
-/* Precision dark scrollbar for dashboard content */
+/* Precision theme-aware scrollbar for dashboard content */
 .kova-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -83,12 +149,12 @@
 }
 
 .kova-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--kova-scroll-thumb);
   border-radius: 999px;
 }
 
 .kova-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--kova-scroll-thumb-hover);
 }
 
 /* Precision machined range slider */
@@ -98,7 +164,7 @@ input[type="range"].kova-range {
   width: 100%;
   height: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--kova-range-track);
 }
 
 input[type="range"].kova-range::-webkit-slider-thumb {
@@ -107,9 +173,8 @@ input[type="range"].kova-range::-webkit-slider-thumb {
   width: 16px;
   height: 16px;
   border-radius: 999px;
-  background: #f3f5f9;
-  border: 2px solid #0a0c10;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  background: var(--kova-range-thumb);
+  border: 2px solid var(--kova-range-thumb-ring);
   transition: transform 140ms var(--ease-out), background-color 140ms ease;
 }
 
@@ -185,5 +250,44 @@ input[type="range"].kova-range:active::-webkit-slider-thumb {
 @media (prefers-reduced-motion: reduce) {
   .kova-eq-bar {
     animation: none !important;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Synchronized atomic theme crossfade (zero element desync across entire Dashboard) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 340ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  animation-name: kovaThemeFadeOut;
+}
+
+::view-transition-new(root) {
+  animation-name: kovaThemeFadeIn;
+}
+
+@keyframes kovaThemeFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes kovaThemeFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }

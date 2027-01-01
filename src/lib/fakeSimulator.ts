@@ -311,6 +311,22 @@ export class FakeKovaSimulator {
     if (telParam) {
       this.telemetryScenario = telParam;
     }
+    const themeParam = params.get("theme");
+    if (themeParam === "light" || themeParam === "dark") {
+      this.config.system.theme = themeParam;
+    }
+    const notchStyleParam = params.get("notchStyle");
+    if (notchStyleParam === "liquidGlass" || notchStyleParam === "obsidian") {
+      this.config.notch.surfaceStyle = notchStyleParam;
+    }
+    const flyoutStyleParam = params.get("flyoutStyle");
+    if (flyoutStyleParam === "liquidGlass" || flyoutStyleParam === "solid") {
+      this.config.telemetry.surfaceStyle = flyoutStyleParam;
+    }
+    const langParam = params.get("lang");
+    if (langParam === "en" || langParam === "id") {
+      this.config.system.language = langParam;
+    }
 
     this.media = this.buildMediaFromScenario(this.mediaScenario);
     this.telemetry = buildFakeTelemetrySnapshot(this.telemetryScenario, 0);
