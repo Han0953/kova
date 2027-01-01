@@ -41,6 +41,7 @@ export function NotchWindow() {
       <ConcaveNotchShell
         config={config.notch}
         media={media}
+        language={config.system.language}
         isFullscreen={isFullscreen}
         onMediaControl={handleMediaControl}
         onInteractiveRectChange={handleInteractiveRectChange}
