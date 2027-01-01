@@ -1,5 +1,6 @@
 export type GlowMode = "adaptive" | "neutral" | "accent";
 export type TempUnit = "C" | "F";
+export type Language = "en" | "id";
 export type PlaybackStatus = "playing" | "paused" | "stopped";
 export type MediaAction = "play_pause" | "next" | "prev";
 export type BatteryStatusKind = "charging" | "discharging" | "full" | "pluggedIn";
@@ -40,6 +41,7 @@ export interface TelemetryConfig {
 export interface SystemConfig {
   autoStart: boolean;
   startMinimized: boolean;
+  language: Language;
 }
 
 export interface KovaConfig {
@@ -172,5 +174,6 @@ export const DEFAULT_CONFIG: KovaConfig = {
   system: {
     autoStart: false,
     startMinimized: true,
+    language: "en",
   },
 };
