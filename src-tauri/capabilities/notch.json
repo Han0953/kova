@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "notch-capability",
+  "description": "Minimal capabilities for Kova Top-Center Notch overlay",
+  "windows": ["notch"],
+  "permissions": [
+    "core:default",
+    "core:event:default"
+  ]
+}
