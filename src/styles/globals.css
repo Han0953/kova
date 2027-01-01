@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+:root {
+  --kova-notch-bg: #050507;
+  --kova-surface-0: #0a0c10;
+  --kova-surface-1: #11141b;
+  --kova-surface-2: #171b24;
+  --kova-surface-3: #1f2430;
+  --kova-border-subtle: rgba(255, 255, 255, 0.08);
+  --kova-border-hover: rgba(255, 255, 255, 0.16);
+  --kova-border-strong: rgba(255, 255, 255, 0.24);
+  --kova-text-primary: #f3f5f9;
+  --kova-text-secondary: #a1a8b8;
+  --kova-text-muted: #7b8498;
+  --kova-ok: #34d399;
+  --kova-warn: #fbbf24;
+  --kova-hot: #f87171;
+  --kova-down: #38bdf8;
+  --kova-up: #a78bfa;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color: var(--kova-text-primary);
+    user-select: none;
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  input[type="range"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgba(226, 232, 240, 0.72);
+    outline-offset: 2px;
+  }
+}
+
+.kova-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pressable hardware feel (instant feedback on pointer-down) */
+.kova-pressable {
+  transition: transform 140ms var(--ease-out), background-color 140ms ease,
+    border-color 140ms ease, color 140ms ease;
+}
+
+.kova-pressable:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* Precision dark scrollbar for dashboard content */
+.kova-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.kova-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.kova-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+
+.kova-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Precision machined range slider */
+input[type="range"].kova-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+input[type="range"].kova-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #f3f5f9;
+  border: 2px solid #0a0c10;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  transition: transform 140ms var(--ease-out), background-color 140ms ease;
+}
+
+input[type="range"].kova-range:hover::-webkit-slider-thumb {
+  transform: scale(1.1);
+}
+
+input[type="range"].kova-range:active::-webkit-slider-thumb {
+  transform: scale(0.95);
+}
+
+/* Organic GPU-composited audio equalizer bars (transform: scaleY only) */
+@keyframes kovaEqPulseA {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  45% {
+    transform: scaleY(0.96);
+  }
+  75% {
+    transform: scaleY(0.5);
+  }
+}
+
+@keyframes kovaEqPulseB {
+  0%,
+  100% {
+    transform: scaleY(0.75);
+  }
+  35% {
+    transform: scaleY(0.3);
+  }
+  68% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes kovaEqPulseC {
+  0%,
+  100% {
+    transform: scaleY(0.42);
+  }
+  50% {
+    transform: scaleY(0.88);
+  }
+  82% {
+    transform: scaleY(0.24);
+  }
+}
+
+.kova-eq-bar {
+  transform-origin: bottom center;
+  transition: transform 180ms var(--ease-out), opacity 180ms ease;
+}
+
+.kova-eq-bar[data-playing="true"][data-bar="0"] {
+  animation: kovaEqPulseA 880ms ease-in-out infinite;
+}
+
+.kova-eq-bar[data-playing="true"][data-bar="1"] {
+  animation: kovaEqPulseB 740ms ease-in-out infinite;
+}
+
+.kova-eq-bar[data-playing="true"][data-bar="2"] {
+  animation: kovaEqPulseC 960ms ease-in-out infinite;
+}
+
+.kova-eq-bar[data-playing="true"][data-bar="3"] {
+  animation: kovaEqPulseA 810ms ease-in-out 180ms infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kova-eq-bar {
+    animation: none !important;
+  }
+}
