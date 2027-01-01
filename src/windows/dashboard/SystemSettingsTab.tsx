@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { PowerIcon, RefreshIcon } from "@/components/icons/KovaIcons";
 import { SpringSwitch } from "@/components/ui/Controls";
-import type { KovaConfig, PartialKovaConfig } from "@/types/kova";
+import { getTranslations } from "@/i18n/translations";
+import type { KovaConfig, Language, PartialKovaConfig } from "@/types/kova";
 
 interface SystemSettingsTabProps {
   config: KovaConfig;
@@ -16,8 +17,14 @@ export function SystemSettingsTab({
   onResetConfig,
   onQuitApp,
 }: SystemSettingsTabProps) {
+  const tr = getTranslations(config.system.language);
   const [confirmReset, setConfirmReset] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  const handleLanguageChange = async (language: Language) => {
+    setStatusMessage(null);
+    await onUpdateConfig({ system: { language } });
+  };
 
   const handleAutoStartToggle = async (autoStart: boolean) => {
     setStatusMessage(null);
@@ -25,12 +32,14 @@ export function SystemSettingsTab({
       await onUpdateConfig({ system: { autoStart } });
       setStatusMessage(
         autoStart
-          ? "Auto-Start aktif: saat PC menyala, Notch dan System Tray akan langsung berjalan di sesi background."
-          : "Auto-Start dinonaktifkan."
+          ? tr.systemSettings.autoStartEnabledMsg
+          : tr.systemSettings.autoStartDisabledMsg
       );
     } catch (err) {
       setStatusMessage(
-        err instanceof Error ? err.message : "Gagal mengubah pengaturan Auto-Start."
+        err instanceof Error
+          ? err.message
+          : tr.systemSettings.autoStartErrorMsg
       );
     }
   };
@@ -42,52 +51,73 @@ export function SystemSettingsTab({
     }
     await onResetConfig();
     setConfirmReset(false);
-    setStatusMessage("Seluruh pengaturan telah dikembalikan ke kondisi awal.");
+    setStatusMessage(tr.systemSettings.resetDoneMsg);
   };
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#F3F5F9]">
-          Sistem & Perilaku Aplikasi
-        </h1>
-        <p className="mt-0.5 text-[12.5px] text-[#8E96A8]">
-          Atur perilaku startup Windows, sesi background, dan pengelolaan
-          aplikasi.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <h1 className="text-[19px] font-semibold tracking-[-0.02em] text-[#F3F5F9]">
+        {tr.systemSettings.title}
+      </h1>
 
-      {/* Auto-Start & Background Rules */}
+      {/* Language + Auto-Start + Background */}
       <section className="divide-y divide-white/[0.06] rounded-2xl border border-white/[0.08] bg-[#11141B]">
+        <div className="flex flex-wrap items-center justify-between gap-4 p-4">
+          <p className="text-[13px] font-medium text-[#F3F5F9]">
+            {tr.systemSettings.languageLabel}
+          </p>
+          <div className="flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#0B0D12] p-1">
+            {(
+              [
+                { id: "en", label: "English" },
+                { id: "id", label: "Indonesia" },
+              ] as { id: Language; label: string }[]
+            ).map((opt) => {
+              const active = config.system.language === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-testid={`lang-btn-${opt.id}`}
+                  onClick={() => {
+                    handleLanguageChange(opt.id).catch(() => {});
+                  }}
+                  className={`kova-pressable rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                    active
+                      ? "bg-white/[0.12] text-[#F3F5F9]"
+                      : "text-[#8E96A8] hover:text-[#D6DCE8]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="flex items-center justify-between gap-4 p-4">
           <div>
-            <p className="text-[13.5px] font-medium text-[#F3F5F9]">
-              Jalankan Otomatis saat Windows Menyala (Auto-Start)
+            <p className="text-[13px] font-medium text-[#F3F5F9]">
+              {tr.systemSettings.autoStartLabel}
             </p>
-            <p className="mt-0.5 text-[11.5px] leading-relaxed text-[#7B8498]">
-              Saat PC menyala, Kova langsung aktif di sesi background: jendela
-              Dashboard tidak dibuka, sementara Notch dan System Tray langsung
-              aktif otomatis.
+            <p className="mt-0.5 text-[11.5px] text-[#7B8498]">
+              {tr.systemSettings.autoStartHint}
             </p>
           </div>
           <SpringSwitch
             id="switch-system-autostart"
             checked={config.system.autoStart}
-            ariaLabel="Aktifkan Auto-Start saat Windows menyala"
+            ariaLabel={tr.systemSettings.autoStartLabel}
             onChange={handleAutoStartToggle}
           />
         </div>
 
         <div className="p-4">
           <p className="text-[13px] font-medium text-[#F3F5F9]">
-            Mode Background (Tetap Berjalan saat Ditutup)
+            {tr.systemSettings.backgroundLabel}
           </p>
-          <p className="mt-1 text-[11.5px] leading-relaxed text-[#7B8498]">
-            Menekan tombol tutup (X) pada jendela Dashboard hanya menyembunyikan
-            jendela ke background. Kova tetap hidup sampai kamu memilih{" "}
-            <span className="text-[#D6DCE8]">Keluar dari Kova</span> di menu
-            System Tray / tombol di bawah, atau menghentikan proses secara paksa
-            melalui Task Manager.
+          <p className="mt-0.5 text-[11.5px] text-[#7B8498]">
+            {tr.systemSettings.backgroundHint}
           </p>
         </div>
       </section>
@@ -101,16 +131,9 @@ export function SystemSettingsTab({
         </div>
       )}
 
-      {/* Actions */}
+      {/* Maintenance Actions */}
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#11141B] p-4">
-        <div>
-          <p className="text-[13px] font-medium text-[#F3F5F9]">
-            Pemeliharaan & Keluar Aplikasi
-          </p>
-          <p className="text-[11.5px] text-[#7B8498]">
-            Kova v0.1.0 · Rust / Tauri 2 · Lokal 100% tanpa pelacakan
-          </p>
-        </div>
+        <span className="text-[12px] text-[#7B8498]">Kova v0.1.0</span>
 
         <div className="flex items-center gap-2">
           <button
@@ -125,7 +148,9 @@ export function SystemSettingsTab({
             }`}
           >
             <RefreshIcon size={13} />
-            {confirmReset ? "Klik lagi untuk Reset" : "Reset ke Default"}
+            {confirmReset
+              ? tr.systemSettings.resetConfirm
+              : tr.systemSettings.resetButton}
           </button>
 
           <button
@@ -135,7 +160,7 @@ export function SystemSettingsTab({
             className="kova-pressable inline-flex items-center gap-1.5 rounded-xl border border-[#F87171]/25 bg-[#F87171]/10 px-3 py-2 text-[12px] font-medium text-[#F87171] hover:bg-[#F87171]/18"
           >
             <PowerIcon size={13} />
-            Keluar Penuh
+            {tr.systemSettings.quitButton}
           </button>
         </div>
       </section>

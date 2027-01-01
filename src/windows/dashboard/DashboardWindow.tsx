@@ -6,7 +6,6 @@ import {
   KovaMarkIcon,
   MinimizeIcon,
   NotchIcon,
-  PowerIcon,
   SystemIcon,
   TelemetryIcon,
 } from "@/components/icons/KovaIcons";
@@ -17,6 +16,7 @@ import {
   useKovaTelemetry,
   useMonitors,
 } from "@/hooks/useKova";
+import { getTranslations } from "@/i18n/translations";
 import { kovaBridge } from "@/lib/kovaBridge";
 import type { DashboardTab, MediaAction } from "@/types/kova";
 import { NotchSettingsTab } from "@/windows/dashboard/NotchSettingsTab";
@@ -24,24 +24,24 @@ import { OverviewTab } from "@/windows/dashboard/OverviewTab";
 import { SystemSettingsTab } from "@/windows/dashboard/SystemSettingsTab";
 import { TelemetrySettingsTab } from "@/windows/dashboard/TelemetrySettingsTab";
 
-const NAV_ITEMS: {
-  id: DashboardTab;
-  label: string;
-  icon: typeof DashboardIcon;
-}[] = [
-  { id: "overview", label: "Dashboard", icon: DashboardIcon },
-  { id: "notch", label: "Notch", icon: NotchIcon },
-  { id: "telemetry", label: "Telemetry", icon: TelemetryIcon },
-  { id: "system", label: "Sistem", icon: SystemIcon },
-];
-
 export function DashboardWindow() {
   const shouldReduceMotion = useReducedMotion();
   const [activeTab, setActiveTab] = useState<DashboardTab>("overview");
+  const [showIntro, setShowIntro] = useState(() => !shouldReduceMotion);
   const { config, updateConfig, resetConfig } = useKovaConfig();
   const media = useKovaMedia();
   const { snapshot, history } = useKovaTelemetry(30);
   const monitors = useMonitors();
+  const tr = getTranslations(config.system.language);
+
+  useEffect(() => {
+    if (shouldReduceMotion) {
+      setShowIntro(false);
+      return;
+    }
+    const timer = setTimeout(() => setShowIntro(false), 620);
+    return () => clearTimeout(timer);
+  }, [shouldReduceMotion]);
 
   useEffect(() => {
     let mounted = true;
@@ -70,6 +70,17 @@ export function DashboardWindow() {
     };
   }, []);
 
+  const navItems: {
+    id: DashboardTab;
+    label: string;
+    icon: typeof DashboardIcon;
+  }[] = [
+    { id: "overview", label: tr.nav.dashboard, icon: DashboardIcon },
+    { id: "notch", label: tr.nav.notch, icon: NotchIcon },
+    { id: "telemetry", label: tr.nav.telemetry, icon: TelemetryIcon },
+    { id: "system", label: tr.nav.system, icon: SystemIcon },
+  ];
+
   const handleMediaControl = (action: MediaAction) => {
     kovaBridge.mediaControl(action).catch(() => {});
   };
@@ -77,7 +88,40 @@ export function DashboardWindow() {
   const bgSessionActive = config.notch.enabled || config.telemetry.trayEnabled;
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#0A0C10] text-[#F3F5F9]">
+    <div className="relative flex h-screen w-screen flex-col overflow-hidden bg-[#0A0C10] text-[#F3F5F9]">
+      {/* Brief Machined Launch Intro Overlay */}
+      <AnimatePresence>
+        {showIntro && (
+          <motion.div
+            key="kova-launch-intro"
+            data-testid="kova-launch-intro"
+            initial={{ opacity: 1 }}
+            exit={{
+              opacity: 0,
+              scale: 1.03,
+              transition: { duration: 0.28, ease: [0.23, 1, 0.32, 1] },
+            }}
+            className="pointer-events-none absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#080A0E]"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, filter: "blur(5px)" }}
+              animate={{
+                opacity: 1,
+                scale: 1,
+                filter: "blur(0px)",
+                transition: { duration: 0.32, ease: [0.23, 1, 0.32, 1] },
+              }}
+              className="flex flex-col items-center gap-3"
+            >
+              <KovaMarkIcon size={48} className="text-[#E5EAF3]" />
+              <span className="text-[14px] font-semibold tracking-[0.22em] text-[#D6DCE8] uppercase">
+                Kova
+              </span>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Custom Frameless Titlebar */}
       <header
         data-tauri-drag-region
@@ -108,15 +152,15 @@ export function DashboardWindow() {
                 bgSessionActive ? "bg-[#34D399]" : "bg-[#6E778B]"
               }`}
             />
-            {bgSessionActive ? "Sesi Background Aktif" : "Mode Standby"}
+            {bgSessionActive ? tr.status.bgActive : tr.status.standby}
           </span>
         </div>
 
         <div className="flex items-center gap-1">
           <button
             type="button"
-            aria-label="Perkecil jendela"
-            title="Perkecil"
+            aria-label={tr.window.minimize}
+            title={tr.window.minimize}
             onClick={() => {
               kovaBridge.minimizeMainWindow().catch(() => {});
             }}
@@ -126,8 +170,8 @@ export function DashboardWindow() {
           </button>
           <button
             type="button"
-            aria-label="Sembunyikan ke background"
-            title="Sembunyikan jendela (tetap jalan di background)"
+            aria-label={tr.window.hideToBackground}
+            title={tr.window.hideTooltip}
             onClick={() => {
               kovaBridge.hideMainWindow().catch(() => {});
             }}
@@ -140,10 +184,10 @@ export function DashboardWindow() {
 
       {/* Main Split Shell */}
       <div className="flex min-h-0 flex-1">
-        {/* Sidebar Navigation */}
-        <aside className="flex w-[208px] shrink-0 flex-col justify-between border-r border-white/[0.07] bg-[#0D1016] p-3">
-          <nav aria-label="Navigasi utama" className="space-y-1">
-            {NAV_ITEMS.map((item) => {
+        {/* Sidebar Navigation (Clean, No Quit Button) */}
+        <aside className="flex w-[200px] shrink-0 flex-col justify-between border-r border-white/[0.07] bg-[#0D1016] p-3">
+          <nav aria-label="Main navigation" className="space-y-1">
+            {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
               return (
@@ -178,50 +222,37 @@ export function DashboardWindow() {
             })}
           </nav>
 
-          {/* Compact Session Footer in Sidebar */}
-          <div className="space-y-2 border-t border-white/[0.06] pt-3">
-            <div className="rounded-xl border border-white/[0.06] bg-[#11141B] px-3 py-2.5 text-[11px]">
-              <div className="flex items-center justify-between text-[#8E96A8]">
-                <span>Notch</span>
-                <span
-                  className={
-                    config.notch.enabled
-                      ? "font-medium text-[#34D399]"
-                      : "text-[#6E778B]"
-                  }
-                >
-                  {config.notch.enabled ? "Aktif" : "Mati"}
-                </span>
-              </div>
-              <div className="mt-1 flex items-center justify-between text-[#8E96A8]">
-                <span>System Tray</span>
-                <span
-                  className={
-                    config.telemetry.trayEnabled
-                      ? "font-medium text-[#34D399]"
-                      : "text-[#6E778B]"
-                  }
-                >
-                  {config.telemetry.trayEnabled ? "Aktif" : "Mati"}
-                </span>
-              </div>
+          {/* Minimal Session Status Footer */}
+          <div className="rounded-xl border border-white/[0.06] bg-[#11141B] px-3 py-2.5 text-[11px]">
+            <div className="flex items-center justify-between text-[#8E96A8]">
+              <span>{tr.nav.notch}</span>
+              <span
+                className={
+                  config.notch.enabled
+                    ? "font-medium text-[#34D399]"
+                    : "text-[#6E778B]"
+                }
+              >
+                {config.notch.enabled ? tr.status.on : tr.status.off}
+              </span>
             </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                kovaBridge.quitApp().catch(() => {});
-              }}
-              className="kova-pressable flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/[0.07] bg-white/[0.02] py-2 text-[11.5px] font-medium text-[#8E96A8] hover:border-[#F87171]/30 hover:bg-[#F87171]/10 hover:text-[#F87171]"
-            >
-              <PowerIcon size={13} />
-              Keluar dari Kova
-            </button>
+            <div className="mt-1 flex items-center justify-between text-[#8E96A8]">
+              <span>Tray</span>
+              <span
+                className={
+                  config.telemetry.trayEnabled
+                    ? "font-medium text-[#34D399]"
+                    : "text-[#6E778B]"
+                }
+              >
+                {config.telemetry.trayEnabled ? tr.status.on : tr.status.off}
+              </span>
+            </div>
           </div>
         </aside>
 
         {/* Scrollable Page View */}
-        <main className="kova-scroll min-w-0 flex-1 overflow-y-auto px-6 pt-6 pb-9">
+        <main className="kova-scroll min-w-0 flex-1 overflow-y-auto px-6 pt-5 pb-9">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={activeTab}
@@ -236,7 +267,7 @@ export function DashboardWindow() {
                   ? { opacity: 0 }
                   : { opacity: 0, y: -4 }
               }
-              transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+              transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
               className="mx-auto max-w-[920px]"
             >
               {activeTab === "overview" && (

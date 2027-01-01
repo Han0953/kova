@@ -1,4 +1,5 @@
 import { SpringSwitch } from "@/components/ui/Controls";
+import { getTranslations } from "@/i18n/translations";
 import type {
   KovaConfig,
   PartialKovaConfig,
@@ -14,46 +15,14 @@ interface TelemetrySettingsTabProps {
   onUpdateConfig: (partial: PartialKovaConfig) => Promise<KovaConfig>;
 }
 
-const METRIC_ITEMS: {
-  key: keyof VisibleMetrics;
-  label: string;
-  desc: string;
-}[] = [
-  {
-    key: "cpuUsage",
-    label: "CPU Usage (%)",
-    desc: "Persentase beban prosesor real-time.",
-  },
-  {
-    key: "cpuTemp",
-    label: "Suhu CPU (°C / °F)",
-    desc: "Tampil bila diekspos sensor perangkat / bridge lokal.",
-  },
-  {
-    key: "gpuUsage",
-    label: "GPU Usage (%)",
-    desc: "Utilitas mesin 3D GPU via Windows PDH.",
-  },
-  {
-    key: "gpuTemp",
-    label: "Suhu GPU / APU",
-    desc: "Pembacaan native driver AMD ADL / NVIDIA NVML.",
-  },
-  {
-    key: "ramUsage",
-    label: "RAM Usage (% & GB)",
-    desc: "Kapasitas memori aktif dibanding total RAM.",
-  },
-  {
-    key: "battery",
-    label: "Baterai (% & Daya Watt)",
-    desc: "Persentase, status pengisian, dan arus daya Watt real-time.",
-  },
-  {
-    key: "network",
-    label: "Kecepatan Jaringan (Down & Up)",
-    desc: "Trafik unduh & unggah lintas adaptor jaringan aktif.",
-  },
+const METRIC_KEYS: (keyof VisibleMetrics)[] = [
+  "cpuUsage",
+  "cpuTemp",
+  "gpuUsage",
+  "gpuTemp",
+  "ramUsage",
+  "battery",
+  "network",
 ];
 
 export function TelemetrySettingsTab({
@@ -61,37 +30,26 @@ export function TelemetrySettingsTab({
   snapshot,
   onUpdateConfig,
 }: TelemetrySettingsTabProps) {
+  const tr = getTranslations(config.system.language);
   const t = config.telemetry;
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#F3F5F9]">
-          Pengaturan Telemetry
-        </h1>
-        <p className="mt-0.5 text-[12.5px] text-[#8E96A8]">
-          Pilih metrik yang tampil pada kartu popup System Tray dan atur
-          interval pembaruan sensor.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <h1 className="text-[19px] font-semibold tracking-[-0.02em] text-[#F3F5F9]">
+        {tr.telemetrySettings.title}
+      </h1>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left column: Controls */}
         <div className="space-y-4 lg:col-span-7">
           {/* Tray activation */}
-          <section className="flex items-center justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#11141B] p-4">
-            <div>
-              <p className="text-[13.5px] font-medium text-[#F3F5F9]">
-                Aktifkan Ikon System Tray
-              </p>
-              <p className="text-[11.5px] text-[#7B8498]">
-                Tampilkan ikon Kova di dekat taskbar / Show hidden icons untuk
-                membuka popup telemetry.
-              </p>
-            </div>
+          <section className="flex items-center justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#11141B] px-4 py-3.5">
+            <p className="text-[13px] font-medium text-[#F3F5F9]">
+              {tr.telemetrySettings.enableTray}
+            </p>
             <SpringSwitch
               checked={t.trayEnabled}
-              ariaLabel="Aktifkan Ikon System Tray"
+              ariaLabel={tr.telemetrySettings.enableTray}
               onChange={(trayEnabled) => {
                 onUpdateConfig({ telemetry: { trayEnabled } }).catch(() => {});
               }}
@@ -100,46 +58,42 @@ export function TelemetrySettingsTab({
 
           {/* Visible metrics checklist */}
           <section className="rounded-2xl border border-white/[0.08] bg-[#11141B]">
-            <div className="border-b border-white/[0.06] px-4 py-3">
-              <h2 className="text-[13px] font-semibold text-[#F3F5F9]">
-                Metrik di Kartu Popup Tray
+            <div className="border-b border-white/[0.06] px-4 py-2.5">
+              <h2 className="text-[12.5px] font-semibold text-[#D6DCE8]">
+                {tr.telemetrySettings.metricsSection}
               </h2>
-              <p className="text-[11px] text-[#7B8498]">
-                Hanya sensor yang diaktifkan di bawah yang ditampilkan pada
-                Flyout Card.
-              </p>
             </div>
             <div className="divide-y divide-white/[0.05]">
-              {METRIC_ITEMS.map((item) => (
-                <div
-                  key={item.key}
-                  className="flex items-center justify-between gap-3 px-4 py-3"
-                >
-                  <div>
+              {METRIC_KEYS.map((key) => {
+                const label = tr.telemetrySettings.metrics[key];
+                return (
+                  <div
+                    key={key}
+                    className="flex items-center justify-between gap-3 px-4 py-2.5"
+                  >
                     <p className="text-[13px] font-medium text-[#F3F5F9]">
-                      {item.label}
+                      {label}
                     </p>
-                    <p className="text-[11px] text-[#7B8498]">{item.desc}</p>
+                    <SpringSwitch
+                      checked={t.visibleMetrics[key]}
+                      ariaLabel={label}
+                      onChange={(val) => {
+                        onUpdateConfig({
+                          telemetry: { visibleMetrics: { [key]: val } },
+                        }).catch(() => {});
+                      }}
+                    />
                   </div>
-                  <SpringSwitch
-                    checked={t.visibleMetrics[item.key]}
-                    ariaLabel={`Tampilkan ${item.label}`}
-                    onChange={(val) => {
-                      onUpdateConfig({
-                        telemetry: { visibleMetrics: { [item.key]: val } },
-                      }).catch(() => {});
-                    }}
-                  />
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
 
           {/* Polling & Temp unit */}
           <section className="grid grid-cols-1 gap-3 rounded-2xl border border-white/[0.08] bg-[#11141B] p-4 sm:grid-cols-2">
             <div>
-              <span className="mb-2 block text-[12.5px] font-medium text-[#D6DCE8]">
-                Interval Pembaruan
+              <span className="mb-2 block text-[12px] font-medium text-[#A1A8B8]">
+                {tr.telemetrySettings.pollingLabel}
               </span>
               <div className="grid grid-cols-3 gap-1.5">
                 {([1000, 2000, 3000] as const).map((ms) => {
@@ -159,7 +113,7 @@ export function TelemetrySettingsTab({
                           : "border-white/[0.07] bg-[#0B0D12] text-[#8E96A8] hover:text-[#D6DCE8]"
                       }`}
                     >
-                      {ms / 1000} dtk
+                      {ms / 1000} {tr.telemetrySettings.secShort}
                     </button>
                   );
                 })}
@@ -167,8 +121,8 @@ export function TelemetrySettingsTab({
             </div>
 
             <div>
-              <span className="mb-2 block text-[12.5px] font-medium text-[#D6DCE8]">
-                Satuan Suhu
+              <span className="mb-2 block text-[12px] font-medium text-[#A1A8B8]">
+                {tr.telemetrySettings.tempUnitLabel}
               </span>
               <div className="grid grid-cols-2 gap-1.5">
                 {(["C", "F"] as TempUnit[]).map((unit) => {
@@ -198,32 +152,44 @@ export function TelemetrySettingsTab({
 
           {/* Hardware sensor diagnostics */}
           <section className="rounded-2xl border border-white/[0.08] bg-[#11141B] p-4">
-            <h2 className="text-[12.5px] font-semibold text-[#F3F5F9]">
-              Diagnostik Sumber Sensor Perangkat
+            <h2 className="text-[12.5px] font-semibold text-[#D6DCE8]">
+              {tr.telemetrySettings.diagnosticsTitle}
             </h2>
             <dl className="mt-2.5 space-y-1.5 text-[11.5px]">
               <div className="flex justify-between gap-2">
-                <dt className="text-[#7B8498]">GPU Utilization</dt>
+                <dt className="text-[#7B8498]">
+                  {tr.telemetrySettings.diagGpuUsage}
+                </dt>
                 <dd className="text-right text-[#D6DCE8]">
-                  {snapshot?.diagnostics.gpuUsageSource ?? "Menunggu data..."}
+                  {snapshot?.diagnostics.gpuUsageSource ??
+                    tr.telemetrySettings.waitingData}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-[#7B8498]">Suhu GPU / APU</dt>
+                <dt className="text-[#7B8498]">
+                  {tr.telemetrySettings.diagGpuTemp}
+                </dt>
                 <dd className="text-right text-[#D6DCE8]">
-                  {snapshot?.diagnostics.gpuTempSource ?? "Menunggu data..."}
+                  {snapshot?.diagnostics.gpuTempSource ??
+                    tr.telemetrySettings.waitingData}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-[#7B8498]">Suhu CPU</dt>
+                <dt className="text-[#7B8498]">
+                  {tr.telemetrySettings.diagCpuTemp}
+                </dt>
                 <dd className="text-right text-[#D6DCE8]">
-                  {snapshot?.diagnostics.cpuTempSource ?? "Menunggu data..."}
+                  {snapshot?.diagnostics.cpuTempSource ??
+                    tr.telemetrySettings.waitingData}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-[#7B8498]">Daya Baterai (Watt)</dt>
+                <dt className="text-[#7B8498]">
+                  {tr.telemetrySettings.diagBatteryWatt}
+                </dt>
                 <dd className="text-right text-[#D6DCE8]">
-                  {snapshot?.diagnostics.batteryWattSource ?? "Menunggu data..."}
+                  {snapshot?.diagnostics.batteryWattSource ??
+                    tr.telemetrySettings.waitingData}
                 </dd>
               </div>
             </dl>
@@ -233,17 +199,14 @@ export function TelemetrySettingsTab({
         {/* Right column: Live Flyout Preview */}
         <div className="lg:col-span-5">
           <div className="sticky top-0 rounded-2xl border border-white/[0.08] bg-[#0D1017] p-4">
-            <p className="text-[12px] font-semibold text-[#D6DCE8]">
-              Pratinjau Langsung Kartu Tray
-            </p>
-            <p className="mt-0.5 mb-4 text-[11px] text-[#7B8498]">
-              Perubahan centang metrik langsung terlihat di sini dan di popup
-              taskbar.
+            <p className="mb-3 text-[12px] font-semibold text-[#D6DCE8]">
+              {tr.telemetrySettings.previewTitle}
             </p>
             <div className="flex justify-center">
               <TelemetryCardView
                 config={t}
                 snapshot={snapshot}
+                language={config.system.language}
                 previewMode
               />
             </div>

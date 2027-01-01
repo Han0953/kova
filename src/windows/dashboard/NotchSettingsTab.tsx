@@ -1,5 +1,6 @@
 import { RefreshIcon } from "@/components/icons/KovaIcons";
 import { PrecisionSlider, SpringSwitch } from "@/components/ui/Controls";
+import { getTranslations } from "@/i18n/translations";
 import type {
   GlowMode,
   KovaConfig,
@@ -13,84 +14,62 @@ interface NotchSettingsTabProps {
   onUpdateConfig: (partial: PartialKovaConfig) => Promise<KovaConfig>;
 }
 
-const ACCENT_PRESETS = [
-  { label: "Perak Titanium", hex: "#CBD5E1" },
-  { label: "Baja Biru", hex: "#93C5FD" },
-  { label: "Zamrud Halus", hex: "#6EE7B7" },
-  { label: "Pasir Hangat", hex: "#E5C199" },
-];
-
 export function NotchSettingsTab({
   config,
   monitors,
   onUpdateConfig,
 }: NotchSettingsTabProps) {
+  const tr = getTranslations(config.system.language);
   const n = config.notch;
 
+  const accentPresets = [
+    { label: tr.notchSettings.presets.titanium, hex: "#CBD5E1" },
+    { label: tr.notchSettings.presets.steel, hex: "#93C5FD" },
+    { label: tr.notchSettings.presets.emerald, hex: "#6EE7B7" },
+    { label: tr.notchSettings.presets.sand, hex: "#E5C199" },
+  ];
+
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#F3F5F9]">
-          Pengaturan Notch
-        </h1>
-        <p className="mt-0.5 text-[12.5px] text-[#8E96A8]">
-          Sesuaikan posisi, ukuran, perilaku layar penuh, dan ambient light
-          interaktif poni tengah atas.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <h1 className="text-[19px] font-semibold tracking-[-0.02em] text-[#F3F5F9]">
+        {tr.notchSettings.title}
+      </h1>
 
       {/* Behavior Card */}
       <section className="divide-y divide-white/[0.06] rounded-2xl border border-white/[0.08] bg-[#11141B]">
-        <div className="flex items-center justify-between gap-4 p-4">
-          <div>
-            <p className="text-[13.5px] font-medium text-[#F3F5F9]">
-              Aktifkan Overlay Notch
-            </p>
-            <p className="text-[11.5px] text-[#7B8498]">
-              Tampilkan poni menyatu di bagian tengah atas layar.
-            </p>
-          </div>
+        <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+          <p className="text-[13px] font-medium text-[#F3F5F9]">
+            {tr.notchSettings.enableNotch}
+          </p>
           <SpringSwitch
             checked={n.enabled}
-            ariaLabel="Aktifkan Overlay Notch"
+            ariaLabel={tr.notchSettings.enableNotch}
             onChange={(enabled) => {
               onUpdateConfig({ notch: { enabled } }).catch(() => {});
             }}
           />
         </div>
 
-        <div className="flex items-center justify-between gap-4 p-4">
-          <div>
-            <p className="text-[13.5px] font-medium text-[#F3F5F9]">
-              Tampilkan Poni Hitam saat Idle
-            </p>
-            <p className="text-[11.5px] text-[#7B8498]">
-              Saat tidak ada media diputar, poni tetap menyatu tipis di tepi
-              atas ala MacBook.
-            </p>
-          </div>
+        <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+          <p className="text-[13px] font-medium text-[#F3F5F9]">
+            {tr.notchSettings.showIdle}
+          </p>
           <SpringSwitch
             checked={n.showIdlePill}
-            ariaLabel="Tampilkan Poni Hitam saat Idle"
+            ariaLabel={tr.notchSettings.showIdle}
             onChange={(showIdlePill) => {
               onUpdateConfig({ notch: { showIdlePill } }).catch(() => {});
             }}
           />
         </div>
 
-        <div className="flex items-center justify-between gap-4 p-4">
-          <div>
-            <p className="text-[13.5px] font-medium text-[#F3F5F9]">
-              Auto-Hide saat Fullscreen
-            </p>
-            <p className="text-[11.5px] text-[#7B8498]">
-              Sembunyikan Notch otomatis saat menonton video layar penuh atau
-              bermain game.
-            </p>
-          </div>
+        <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+          <p className="text-[13px] font-medium text-[#F3F5F9]">
+            {tr.notchSettings.autoHideFullscreen}
+          </p>
           <SpringSwitch
             checked={n.autoHideFullscreen}
-            ariaLabel="Auto-Hide saat Fullscreen"
+            ariaLabel={tr.notchSettings.autoHideFullscreen}
             onChange={(autoHideFullscreen) => {
               onUpdateConfig({ notch: { autoHideFullscreen } }).catch(() => {});
             }}
@@ -101,15 +80,9 @@ export function NotchSettingsTab({
       {/* Positioning & Scale */}
       <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#11141B] p-4">
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="text-[13.5px] font-semibold text-[#F3F5F9]">
-              Posisi & Dimensi
-            </h2>
-            <p className="text-[11.5px] text-[#7B8498]">
-              Geser halus agar pas dengan kamera laptop atau tata letak
-              monitor.
-            </p>
-          </div>
+          <h2 className="text-[13px] font-semibold text-[#D6DCE8]">
+            {tr.notchSettings.positionSection}
+          </h2>
           <button
             type="button"
             onClick={() => {
@@ -120,16 +93,16 @@ export function NotchSettingsTab({
             className="kova-pressable inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 py-1.5 text-[11.5px] font-medium text-[#D6DCE8] hover:bg-white/[0.08]"
           >
             <RefreshIcon size={13} />
-            Reset Tengah
+            {tr.notchSettings.resetCenter}
           </button>
         </div>
 
         <div>
           <label
             htmlFor="notch-monitor-select"
-            className="mb-1.5 block text-[12.5px] font-medium text-[#D6DCE8]"
+            className="mb-1.5 block text-[12.5px] font-medium text-[#A1A8B8]"
           >
-            Monitor Target
+            {tr.notchSettings.monitorLabel}
           </label>
           <select
             id="notch-monitor-select"
@@ -142,12 +115,14 @@ export function NotchSettingsTab({
             className="w-full rounded-xl border border-white/[0.1] bg-[#0B0D12] px-3 py-2 text-[12.5px] text-[#F3F5F9] hover:border-white/[0.2]"
           >
             {monitors.length === 0 ? (
-              <option value="primary">Monitor Utama</option>
+              <option value="primary">
+                {tr.notchSettings.primaryMonitorFallback}
+              </option>
             ) : (
               monitors.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.name} ({m.width}×{m.height}, {Math.round(m.scaleFactor * 100)}
-                  %)
+                  {m.name} ({m.width}×{m.height},{" "}
+                  {Math.round(m.scaleFactor * 100)}%)
                 </option>
               ))
             )}
@@ -155,8 +130,7 @@ export function NotchSettingsTab({
         </div>
 
         <PrecisionSlider
-          label="Offset Horizontal (X)"
-          hint="Negatif menggeser ke kiri, positif ke kanan dari titik tengah."
+          label={tr.notchSettings.offsetX}
           value={n.offsetX}
           min={-400}
           max={400}
@@ -168,8 +142,7 @@ export function NotchSettingsTab({
         />
 
         <PrecisionSlider
-          label="Offset Vertikal (Y)"
-          hint="Biarkan 0 px agar poni menyatu langsung ke tepi atas layar."
+          label={tr.notchSettings.offsetY}
           value={n.offsetY}
           min={0}
           max={40}
@@ -181,7 +154,7 @@ export function NotchSettingsTab({
         />
 
         <PrecisionSlider
-          label="Skala Ukuran Notch"
+          label={tr.notchSettings.scale}
           value={Math.round(n.scale * 100)}
           min={85}
           max={125}
@@ -196,17 +169,12 @@ export function NotchSettingsTab({
       {/* Interactive Ambient Light */}
       <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#11141B] p-4">
         <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-[13.5px] font-semibold text-[#F3F5F9]">
-              Ambient Light Interaktif
-            </h2>
-            <p className="text-[11.5px] text-[#7B8498]">
-              Cahaya tepi tipis mengikuti gerak kursor saat diarahkan ke Island.
-            </p>
-          </div>
+          <h2 className="text-[13px] font-semibold text-[#D6DCE8]">
+            {tr.notchSettings.ambientSection}
+          </h2>
           <SpringSwitch
             checked={n.glowEnabled}
-            ariaLabel="Aktifkan Ambient Light Interaktif"
+            ariaLabel={tr.notchSettings.ambientSection}
             onChange={(glowEnabled) => {
               onUpdateConfig({ notch: { glowEnabled } }).catch(() => {});
             }}
@@ -215,28 +183,16 @@ export function NotchSettingsTab({
 
         <div className={n.glowEnabled ? "space-y-4" : "space-y-4 opacity-45"}>
           <div>
-            <span className="mb-2 block text-[12.5px] font-medium text-[#D6DCE8]">
-              Mode Warna Cahaya
+            <span className="mb-2 block text-[12px] font-medium text-[#A1A8B8]">
+              {tr.notchSettings.glowModeLabel}
             </span>
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
-                  {
-                    id: "adaptive",
-                    title: "Adaptif Album",
-                    desc: "Mengikuti warna sampul lagu",
-                  },
-                  {
-                    id: "neutral",
-                    title: "Perak Netral",
-                    desc: "Pendaran perak halus",
-                  },
-                  {
-                    id: "accent",
-                    title: "Aksen Pilihan",
-                    desc: "Warna tetap pilihanmu",
-                  },
-                ] as { id: GlowMode; title: string; desc: string }[]
+                  { id: "adaptive", title: tr.notchSettings.modeAdaptive },
+                  { id: "neutral", title: tr.notchSettings.modeNeutral },
+                  { id: "accent", title: tr.notchSettings.modeAccent },
+                ] as { id: GlowMode; title: string }[]
               ).map((mode) => {
                 const selected = n.glowMode === mode.id;
                 return (
@@ -249,18 +205,13 @@ export function NotchSettingsTab({
                         () => {}
                       );
                     }}
-                    className={`kova-pressable rounded-xl border p-2.5 text-left transition-colors ${
+                    className={`kova-pressable rounded-xl border px-3 py-2 text-center text-[12px] font-medium transition-colors ${
                       selected
-                        ? "border-white/26 bg-white/[0.09]"
-                        : "border-white/[0.07] bg-[#0B0D12] hover:border-white/[0.15]"
+                        ? "border-white/26 bg-white/[0.1] text-[#F3F5F9]"
+                        : "border-white/[0.07] bg-[#0B0D12] text-[#A1A8B8] hover:border-white/[0.15]"
                     }`}
                   >
-                    <p className="text-[12px] font-medium text-[#F3F5F9]">
-                      {mode.title}
-                    </p>
-                    <p className="mt-0.5 text-[10.5px] text-[#7B8498]">
-                      {mode.desc}
-                    </p>
+                    {mode.title}
                   </button>
                 );
               })}
@@ -269,7 +220,7 @@ export function NotchSettingsTab({
 
           {n.glowMode === "accent" && (
             <div className="flex flex-wrap items-center gap-2">
-              {ACCENT_PRESETS.map((preset) => {
+              {accentPresets.map((preset) => {
                 const active =
                   n.glowAccent.toLowerCase() === preset.hex.toLowerCase();
                 return (
@@ -300,7 +251,7 @@ export function NotchSettingsTab({
           )}
 
           <PrecisionSlider
-            label="Intensitas Ambient Light"
+            label={tr.notchSettings.intensity}
             value={Math.round(n.glowIntensity * 100)}
             min={15}
             max={100}
