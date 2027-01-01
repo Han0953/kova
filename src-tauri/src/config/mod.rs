@@ -101,11 +101,20 @@ impl Default for TelemetryConfig {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Language {
+    #[default]
+    En,
+    Id,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SystemConfig {
     pub auto_start: bool,
     pub start_minimized: bool,
+    pub language: Language,
 }
 
 impl Default for SystemConfig {
@@ -113,6 +122,7 @@ impl Default for SystemConfig {
         Self {
             auto_start: false,
             start_minimized: true,
+            language: Language::En,
         }
     }
 }
@@ -167,6 +177,7 @@ pub struct PartialTelemetryConfig {
 pub struct PartialSystemConfig {
     pub auto_start: Option<bool>,
     pub start_minimized: Option<bool>,
+    pub language: Option<Language>,
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]
@@ -285,6 +296,9 @@ impl KovaConfig {
             if let Some(v) = s.start_minimized {
                 self.system.start_minimized = v;
             }
+            if let Some(v) = s.language {
+                self.system.language = v;
+            }
         }
 
         self.sanitize();
@@ -333,6 +347,7 @@ mod tests {
         assert!(!cfg.telemetry.tray_enabled);
         assert!(!cfg.system.auto_start);
         assert!(cfg.system.start_minimized);
+        assert_eq!(cfg.system.language, Language::En);
         assert_eq!(cfg.notch.offset_x, 0);
         assert_eq!(cfg.notch.offset_y, 0);
         assert_eq!(cfg.telemetry.polling_interval_ms, 1000);

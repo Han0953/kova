@@ -4,7 +4,7 @@ use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::config::save_config;
+use crate::config::{save_config, Language};
 use crate::state::AppState;
 use crate::windows::flyout::{hide_flyout, toggle_flyout};
 use crate::windows::notch::sync_notch_window;
@@ -31,18 +31,23 @@ pub fn sync_tray_icon(app: &AppHandle, state: &Arc<AppState>, enabled: bool) -> 
         return Ok(());
     }
 
-    if app.tray_by_id(TRAY_ID).is_some() {
-        return Ok(());
-    }
+    let lang = state.get_config().system.language;
+    let (open_label, toggle_label, quit_label) = match lang {
+        Language::En => ("Open Dashboard", "Show / Hide Notch", "Quit Kova"),
+        Language::Id => (
+            "Buka Dashboard",
+            "Tampilkan / Sembunyikan Notch",
+            "Keluar dari Kova",
+        ),
+    };
 
-    let open_item = MenuItemBuilder::with_id("open_dashboard", "Buka Dashboard & Settings")
+    let open_item = MenuItemBuilder::with_id("open_dashboard", open_label)
         .build(app)
         .map_err(|e| e.to_string())?;
-    let toggle_notch_item =
-        MenuItemBuilder::with_id("toggle_notch", "Tampilkan / Sembunyikan Notch")
-            .build(app)
-            .map_err(|e| e.to_string())?;
-    let quit_item = MenuItemBuilder::with_id("quit_kova", "Keluar dari Kova")
+    let toggle_notch_item = MenuItemBuilder::with_id("toggle_notch", toggle_label)
+        .build(app)
+        .map_err(|e| e.to_string())?;
+    let quit_item = MenuItemBuilder::with_id("quit_kova", quit_label)
         .build(app)
         .map_err(|e| e.to_string())?;
 
@@ -53,6 +58,12 @@ pub fn sync_tray_icon(app: &AppHandle, state: &Arc<AppState>, enabled: bool) -> 
         .item(&quit_item)
         .build()
         .map_err(|e| e.to_string())?;
+
+    // If tray already exists, refresh its localized menu in-place without flickering the icon.
+    if let Some(existing) = app.tray_by_id(TRAY_ID) {
+        let _ = existing.set_menu(Some(menu));
+        return Ok(());
+    }
 
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
         .tooltip("Kova: Telemetry & Media")
