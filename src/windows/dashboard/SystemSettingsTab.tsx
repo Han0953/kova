@@ -1,8 +1,18 @@
 import { useState } from "react";
-import { PowerIcon, RefreshIcon } from "@/components/icons/KovaIcons";
+import {
+  MoonIcon,
+  PowerIcon,
+  RefreshIcon,
+  SunIcon,
+} from "@/components/icons/KovaIcons";
 import { SpringSwitch } from "@/components/ui/Controls";
 import { getTranslations } from "@/i18n/translations";
-import type { KovaConfig, Language, PartialKovaConfig } from "@/types/kova";
+import type {
+  AppTheme,
+  KovaConfig,
+  Language,
+  PartialKovaConfig,
+} from "@/types/kova";
 
 interface SystemSettingsTabProps {
   config: KovaConfig;
@@ -24,6 +34,11 @@ export function SystemSettingsTab({
   const handleLanguageChange = async (language: Language) => {
     setStatusMessage(null);
     await onUpdateConfig({ system: { language } });
+  };
+
+  const handleThemeChange = async (theme: AppTheme) => {
+    setStatusMessage(null);
+    await onUpdateConfig({ system: { theme } });
   };
 
   const handleAutoStartToggle = async (autoStart: boolean) => {
@@ -56,17 +71,55 @@ export function SystemSettingsTab({
 
   return (
     <div className="space-y-4">
-      <h1 className="text-[19px] font-semibold tracking-[-0.02em] text-[#F3F5F9]">
+      <h1 className="text-[19px] font-semibold tracking-[-0.02em] text-[var(--kova-text-primary)]">
         {tr.systemSettings.title}
       </h1>
 
-      {/* Language + Auto-Start + Background */}
-      <section className="divide-y divide-white/[0.06] rounded-2xl border border-white/[0.08] bg-[#11141B]">
+      {/* Theme + Language + Auto-Start + Background */}
+      <section className="divide-y divide-[var(--kova-border-hairline)] rounded-2xl border border-[var(--kova-border-subtle)] bg-[var(--kova-surface-1)]">
         <div className="flex flex-wrap items-center justify-between gap-4 p-4">
-          <p className="text-[13px] font-medium text-[#F3F5F9]">
+          <p className="text-[13px] font-medium text-[var(--kova-text-primary)]">
+            {tr.systemSettings.themeLabel}
+          </p>
+          <div className="flex items-center gap-1.5 rounded-xl border border-[var(--kova-border-subtle)] bg-[var(--kova-surface-inset)] p-1">
+            {(
+              [
+                { id: "dark", label: tr.systemSettings.themeDark },
+                { id: "light", label: tr.systemSettings.themeLight },
+              ] as { id: AppTheme; label: string }[]
+            ).map((opt) => {
+              const active = config.system.theme === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-testid={`theme-btn-${opt.id}`}
+                  onClick={() => {
+                    handleThemeChange(opt.id).catch(() => {});
+                  }}
+                  className={`kova-pressable inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                    active
+                      ? "bg-[var(--kova-control-active)] text-[var(--kova-text-primary)]"
+                      : "text-[var(--kova-text-secondary)] hover:text-[var(--kova-text-primary)]"
+                  }`}
+                >
+                  {opt.id === "dark" ? (
+                    <MoonIcon size={13} />
+                  ) : (
+                    <SunIcon size={13} />
+                  )}
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 p-4">
+          <p className="text-[13px] font-medium text-[var(--kova-text-primary)]">
             {tr.systemSettings.languageLabel}
           </p>
-          <div className="flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#0B0D12] p-1">
+          <div className="flex items-center gap-1.5 rounded-xl border border-[var(--kova-border-subtle)] bg-[var(--kova-surface-inset)] p-1">
             {(
               [
                 { id: "en", label: "English" },
@@ -84,8 +137,8 @@ export function SystemSettingsTab({
                   }}
                   className={`kova-pressable rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${
                     active
-                      ? "bg-white/[0.12] text-[#F3F5F9]"
-                      : "text-[#8E96A8] hover:text-[#D6DCE8]"
+                      ? "bg-[var(--kova-control-active)] text-[var(--kova-text-primary)]"
+                      : "text-[var(--kova-text-secondary)] hover:text-[var(--kova-text-primary)]"
                   }`}
                 >
                   {opt.label}
@@ -97,10 +150,10 @@ export function SystemSettingsTab({
 
         <div className="flex items-center justify-between gap-4 p-4">
           <div>
-            <p className="text-[13px] font-medium text-[#F3F5F9]">
+            <p className="text-[13px] font-medium text-[var(--kova-text-primary)]">
               {tr.systemSettings.autoStartLabel}
             </p>
-            <p className="mt-0.5 text-[11.5px] text-[#7B8498]">
+            <p className="mt-0.5 text-[11.5px] text-[var(--kova-text-muted)]">
               {tr.systemSettings.autoStartHint}
             </p>
           </div>
@@ -113,10 +166,10 @@ export function SystemSettingsTab({
         </div>
 
         <div className="p-4">
-          <p className="text-[13px] font-medium text-[#F3F5F9]">
+          <p className="text-[13px] font-medium text-[var(--kova-text-primary)]">
             {tr.systemSettings.backgroundLabel}
           </p>
-          <p className="mt-0.5 text-[11.5px] text-[#7B8498]">
+          <p className="mt-0.5 text-[11.5px] text-[var(--kova-text-muted)]">
             {tr.systemSettings.backgroundHint}
           </p>
         </div>
@@ -125,15 +178,17 @@ export function SystemSettingsTab({
       {statusMessage && (
         <div
           role="status"
-          className="rounded-xl border border-white/[0.1] bg-white/[0.04] px-3.5 py-2.5 text-[12px] text-[#D6DCE8]"
+          className="rounded-xl border border-[var(--kova-border-subtle)] bg-[var(--kova-control-bg)] px-3.5 py-2.5 text-[12px] text-[var(--kova-text-body)]"
         >
           {statusMessage}
         </div>
       )}
 
       {/* Maintenance Actions */}
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#11141B] p-4">
-        <span className="text-[12px] text-[#7B8498]">Kova v0.1.0</span>
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--kova-border-subtle)] bg-[var(--kova-surface-1)] p-4">
+        <span className="text-[12px] text-[var(--kova-text-muted)]">
+          Kova v0.1.0
+        </span>
 
         <div className="flex items-center gap-2">
           <button
@@ -143,8 +198,8 @@ export function SystemSettingsTab({
             onBlur={() => setConfirmReset(false)}
             className={`kova-pressable inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[12px] font-medium ${
               confirmReset
-                ? "border-[#FBBF24]/40 bg-[#FBBF24]/12 text-[#FBBF24]"
-                : "border-white/[0.1] bg-white/[0.04] text-[#D6DCE8] hover:bg-white/[0.08]"
+                ? "border-[var(--kova-warn)]/45 bg-[var(--kova-warn)]/12 text-[var(--kova-warn)]"
+                : "border-[var(--kova-border-subtle)] bg-[var(--kova-control-bg)] text-[var(--kova-text-body)] hover:bg-[var(--kova-control-hover)]"
             }`}
           >
             <RefreshIcon size={13} />
@@ -157,7 +212,7 @@ export function SystemSettingsTab({
             type="button"
             data-testid="btn-quit-kova"
             onClick={onQuitApp}
-            className="kova-pressable inline-flex items-center gap-1.5 rounded-xl border border-[#F87171]/25 bg-[#F87171]/10 px-3 py-2 text-[12px] font-medium text-[#F87171] hover:bg-[#F87171]/18"
+            className="kova-pressable inline-flex items-center gap-1.5 rounded-xl border border-[var(--kova-hot)]/30 bg-[var(--kova-hot)]/10 px-3 py-2 text-[12px] font-medium text-[var(--kova-hot)] hover:bg-[var(--kova-hot)]/18"
           >
             <PowerIcon size={13} />
             {tr.systemSettings.quitButton}

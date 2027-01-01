@@ -1,10 +1,11 @@
-import { RefreshIcon } from "@/components/icons/KovaIcons";
+import { DropletIcon, RefreshIcon } from "@/components/icons/KovaIcons";
 import { PrecisionSlider, SpringSwitch } from "@/components/ui/Controls";
 import { getTranslations } from "@/i18n/translations";
 import type {
   GlowMode,
   KovaConfig,
   MonitorInfo,
+  NotchSurfaceStyle,
   PartialKovaConfig,
 } from "@/types/kova";
 
@@ -31,14 +32,14 @@ export function NotchSettingsTab({
 
   return (
     <div className="space-y-4">
-      <h1 className="text-[19px] font-semibold tracking-[-0.02em] text-[#F3F5F9]">
+      <h1 className="text-[19px] font-semibold tracking-[-0.02em] text-[var(--kova-text-primary)]">
         {tr.notchSettings.title}
       </h1>
 
-      {/* Behavior Card */}
-      <section className="divide-y divide-white/[0.06] rounded-2xl border border-white/[0.08] bg-[#11141B]">
+      {/* Behavior + Surface Style Card */}
+      <section className="divide-y divide-[var(--kova-border-hairline)] rounded-2xl border border-[var(--kova-border-subtle)] bg-[var(--kova-surface-1)]">
         <div className="flex items-center justify-between gap-4 px-4 py-3.5">
-          <p className="text-[13px] font-medium text-[#F3F5F9]">
+          <p className="text-[13px] font-medium text-[var(--kova-text-primary)]">
             {tr.notchSettings.enableNotch}
           </p>
           <SpringSwitch
@@ -50,8 +51,44 @@ export function NotchSettingsTab({
           />
         </div>
 
+        <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+          <p className="text-[13px] font-medium text-[var(--kova-text-primary)]">
+            {tr.notchSettings.surfaceStyleLabel}
+          </p>
+          <div className="flex items-center gap-1 rounded-xl border border-[var(--kova-border-subtle)] bg-[var(--kova-surface-inset)] p-1">
+            {(
+              [
+                { id: "obsidian", label: tr.notchSettings.styleObsidian },
+                { id: "liquidGlass", label: tr.notchSettings.styleLiquidGlass },
+              ] as { id: NotchSurfaceStyle; label: string }[]
+            ).map((opt) => {
+              const active = n.surfaceStyle === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-testid={`notch-style-${opt.id}`}
+                  onClick={() => {
+                    onUpdateConfig({
+                      notch: { surfaceStyle: opt.id },
+                    }).catch(() => {});
+                  }}
+                  className={`kova-pressable inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                    active
+                      ? "bg-[var(--kova-control-active)] text-[var(--kova-text-primary)]"
+                      : "text-[var(--kova-text-secondary)] hover:text-[var(--kova-text-primary)]"
+                  }`}
+                >
+                  {opt.id === "liquidGlass" && <DropletIcon size={13} />}
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="flex items-center justify-between gap-4 px-4 py-3.5">
-          <p className="text-[13px] font-medium text-[#F3F5F9]">
+          <p className="text-[13px] font-medium text-[var(--kova-text-primary)]">
             {tr.notchSettings.showIdle}
           </p>
           <SpringSwitch
@@ -64,7 +101,7 @@ export function NotchSettingsTab({
         </div>
 
         <div className="flex items-center justify-between gap-4 px-4 py-3.5">
-          <p className="text-[13px] font-medium text-[#F3F5F9]">
+          <p className="text-[13px] font-medium text-[var(--kova-text-primary)]">
             {tr.notchSettings.autoHideFullscreen}
           </p>
           <SpringSwitch
@@ -78,9 +115,9 @@ export function NotchSettingsTab({
       </section>
 
       {/* Positioning & Scale */}
-      <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#11141B] p-4">
+      <section className="space-y-4 rounded-2xl border border-[var(--kova-border-subtle)] bg-[var(--kova-surface-1)] p-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[13px] font-semibold text-[#D6DCE8]">
+          <h2 className="text-[13px] font-semibold text-[var(--kova-text-body)]">
             {tr.notchSettings.positionSection}
           </h2>
           <button
@@ -90,7 +127,7 @@ export function NotchSettingsTab({
                 notch: { offsetX: 0, offsetY: 0, scale: 1.0 },
               }).catch(() => {});
             }}
-            className="kova-pressable inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 py-1.5 text-[11.5px] font-medium text-[#D6DCE8] hover:bg-white/[0.08]"
+            className="kova-pressable inline-flex items-center gap-1.5 rounded-lg border border-[var(--kova-border-subtle)] bg-[var(--kova-control-bg)] px-2.5 py-1.5 text-[11.5px] font-medium text-[var(--kova-text-body)] hover:bg-[var(--kova-control-hover)]"
           >
             <RefreshIcon size={13} />
             {tr.notchSettings.resetCenter}
@@ -100,7 +137,7 @@ export function NotchSettingsTab({
         <div>
           <label
             htmlFor="notch-monitor-select"
-            className="mb-1.5 block text-[12.5px] font-medium text-[#A1A8B8]"
+            className="mb-1.5 block text-[12.5px] font-medium text-[var(--kova-text-secondary)]"
           >
             {tr.notchSettings.monitorLabel}
           </label>
@@ -112,7 +149,7 @@ export function NotchSettingsTab({
                 notch: { monitorId: e.target.value },
               }).catch(() => {});
             }}
-            className="w-full rounded-xl border border-white/[0.1] bg-[#0B0D12] px-3 py-2 text-[12.5px] text-[#F3F5F9] hover:border-white/[0.2]"
+            className="w-full rounded-xl border border-[var(--kova-border-subtle)] bg-[var(--kova-surface-inset)] px-3 py-2 text-[12.5px] text-[var(--kova-text-primary)] hover:border-[var(--kova-border-hover)]"
           >
             {monitors.length === 0 ? (
               <option value="primary">
@@ -167,9 +204,9 @@ export function NotchSettingsTab({
       </section>
 
       {/* Interactive Ambient Light */}
-      <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#11141B] p-4">
+      <section className="space-y-4 rounded-2xl border border-[var(--kova-border-subtle)] bg-[var(--kova-surface-1)] p-4">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-[13px] font-semibold text-[#D6DCE8]">
+          <h2 className="text-[13px] font-semibold text-[var(--kova-text-body)]">
             {tr.notchSettings.ambientSection}
           </h2>
           <SpringSwitch
@@ -183,7 +220,7 @@ export function NotchSettingsTab({
 
         <div className={n.glowEnabled ? "space-y-4" : "space-y-4 opacity-45"}>
           <div>
-            <span className="mb-2 block text-[12px] font-medium text-[#A1A8B8]">
+            <span className="mb-2 block text-[12px] font-medium text-[var(--kova-text-secondary)]">
               {tr.notchSettings.glowModeLabel}
             </span>
             <div className="grid grid-cols-3 gap-2">
@@ -207,8 +244,8 @@ export function NotchSettingsTab({
                     }}
                     className={`kova-pressable rounded-xl border px-3 py-2 text-center text-[12px] font-medium transition-colors ${
                       selected
-                        ? "border-white/26 bg-white/[0.1] text-[#F3F5F9]"
-                        : "border-white/[0.07] bg-[#0B0D12] text-[#A1A8B8] hover:border-white/[0.15]"
+                        ? "border-[var(--kova-border-strong)] bg-[var(--kova-control-active)] text-[var(--kova-text-primary)]"
+                        : "border-[var(--kova-border-subtle)] bg-[var(--kova-surface-inset)] text-[var(--kova-text-secondary)] hover:border-[var(--kova-border-hover)]"
                     }`}
                   >
                     {mode.title}
@@ -235,8 +272,8 @@ export function NotchSettingsTab({
                     }}
                     className={`kova-pressable inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11.5px] ${
                       active
-                        ? "border-white/30 bg-white/[0.1] text-[#F3F5F9]"
-                        : "border-white/[0.08] bg-[#0B0D12] text-[#A1A8B8]"
+                        ? "border-[var(--kova-border-strong)] bg-[var(--kova-control-active)] text-[var(--kova-text-primary)]"
+                        : "border-[var(--kova-border-subtle)] bg-[var(--kova-surface-inset)] text-[var(--kova-text-secondary)]"
                     }`}
                   >
                     <span

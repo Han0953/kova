@@ -51,6 +51,8 @@ export function OverviewTab({
   onMediaControl,
 }: OverviewTabProps) {
   const tr = getTranslations(config.system.language);
+  const isLight = config.system.theme === "light";
+  const isNotchGlass = config.notch.surfaceStyle === "liquidGlass";
   const [previewChoice, setPreviewChoice] =
     useState<PreviewModeChoice>("expanded");
   const [simTrackIdx, setSimTrackIdx] = useState(0);
@@ -88,32 +90,51 @@ export function OverviewTab({
   const cpuSeries = history.map((h) => h.cpu.usagePercent);
   const gpuSeries = history.map((h) => h.gpu.usagePercent ?? 0);
   const ramSeries = history.map((h) => h.ram.usagePercent);
-  const netDownSeries = history.map((h) => h.network.downloadBytesPerSec / 1024);
+  const netDownSeries = history.map(
+    (h) => h.network.downloadBytesPerSec / 1024
+  );
+
+  // Preview backdrop adapts cleanly so both Obsidian and Liquid Glass refraction shine
+  const previewBackdropStyle: React.CSSProperties = isNotchGlass
+    ? {
+        backgroundImage:
+          "linear-gradient(rgba(226, 238, 255, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(226, 238, 255, 0.08) 1px, transparent 1px), radial-gradient(circle at 24% 24%, rgba(96, 165, 250, 0.42), transparent 48%), radial-gradient(circle at 76% 68%, rgba(139, 92, 246, 0.36), transparent 50%), linear-gradient(180deg, #1A2538 0%, #111827 100%)",
+        backgroundSize: "22px 22px, 22px 22px, 100% 100%, 100% 100%, 100% 100%",
+      }
+    : isLight
+      ? {
+          background:
+            "radial-gradient(ellipse at top, rgba(15, 23, 42, 0.06), transparent 68%), linear-gradient(180deg, #DDE3EC 0%, #CFD7E3 100%)",
+        }
+      : {
+          background:
+            "radial-gradient(ellipse at top, rgba(255, 255, 255, 0.045), transparent 68%), linear-gradient(180deg, #141923 0%, #0C0F16 100%)",
+        };
 
   return (
     <div className="space-y-4">
-      <h1 className="text-[19px] font-semibold tracking-[-0.02em] text-[#F3F5F9]">
+      <h1 className="text-[19px] font-semibold tracking-[-0.02em] text-[var(--kova-text-primary)]">
         {tr.overview.title}
       </h1>
 
       {/* Primary Activation Switches */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#11141B] px-4 py-3.5 transition-colors hover:border-white/[0.15]">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--kova-border-subtle)] bg-[var(--kova-surface-1)] px-4 py-3.5 transition-colors hover:border-[var(--kova-border-hover)]">
           <div className="flex items-center gap-3">
             <div
               className={`flex h-9 w-9 items-center justify-center rounded-xl border ${
                 config.notch.enabled
-                  ? "border-white/20 bg-white/[0.09] text-[#F3F5F9]"
-                  : "border-white/[0.07] bg-white/[0.03] text-[#7B8498]"
+                  ? "border-[var(--kova-border-strong)] bg-[var(--kova-control-active)] text-[var(--kova-text-primary)]"
+                  : "border-[var(--kova-border-subtle)] bg-[var(--kova-control-bg)] text-[var(--kova-text-muted)]"
               }`}
             >
               <NotchIcon size={17} />
             </div>
             <div>
-              <p className="text-[13px] font-medium text-[#F3F5F9]">
+              <p className="text-[13px] font-medium text-[var(--kova-text-primary)]">
                 {tr.overview.notchCardTitle}
               </p>
-              <p className="text-[11px] text-[#7B8498]">
+              <p className="text-[11px] text-[var(--kova-text-muted)]">
                 {config.notch.enabled
                   ? tr.overview.notchActive
                   : tr.overview.notchInactive}
@@ -130,22 +151,22 @@ export function OverviewTab({
           />
         </div>
 
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#11141B] px-4 py-3.5 transition-colors hover:border-white/[0.15]">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--kova-border-subtle)] bg-[var(--kova-surface-1)] px-4 py-3.5 transition-colors hover:border-[var(--kova-border-hover)]">
           <div className="flex items-center gap-3">
             <div
               className={`flex h-9 w-9 items-center justify-center rounded-xl border ${
                 config.telemetry.trayEnabled
-                  ? "border-white/20 bg-white/[0.09] text-[#F3F5F9]"
-                  : "border-white/[0.07] bg-white/[0.03] text-[#7B8498]"
+                  ? "border-[var(--kova-border-strong)] bg-[var(--kova-control-active)] text-[var(--kova-text-primary)]"
+                  : "border-[var(--kova-border-subtle)] bg-[var(--kova-control-bg)] text-[var(--kova-text-muted)]"
               }`}
             >
               <TrayIconGlyph size={17} />
             </div>
             <div>
-              <p className="text-[13px] font-medium text-[#F3F5F9]">
+              <p className="text-[13px] font-medium text-[var(--kova-text-primary)]">
                 {tr.overview.trayCardTitle}
               </p>
-              <p className="text-[11px] text-[#7B8498]">
+              <p className="text-[11px] text-[var(--kova-text-muted)]">
                 {config.telemetry.trayEnabled
                   ? tr.overview.trayActive
                   : tr.overview.trayInactive}
@@ -164,15 +185,15 @@ export function OverviewTab({
       </div>
 
       {/* Interactive Notch Live Preview */}
-      <section className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#11141B]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-2.5">
-          <h2 className="text-[12.5px] font-semibold text-[#D6DCE8]">
+      <section className="overflow-hidden rounded-2xl border border-[var(--kova-border-subtle)] bg-[var(--kova-surface-1)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+          <h2 className="text-[12.5px] font-semibold text-[var(--kova-text-body)]">
             {tr.overview.previewTitle}
           </h2>
           <div
             role="tablist"
             aria-label={tr.overview.previewTitle}
-            className="flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#0B0D12] p-0.5"
+            className="flex items-center gap-1 rounded-lg border border-[var(--kova-border-subtle)] bg-[var(--kova-surface-inset)] p-0.5"
           >
             {(
               [
@@ -192,8 +213,8 @@ export function OverviewTab({
                   onClick={() => setPreviewChoice(opt.id)}
                   className={`kova-pressable rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
                     active
-                      ? "bg-white/[0.12] text-[#F3F5F9]"
-                      : "text-[#8E96A8] hover:text-[#D6DCE8]"
+                      ? "bg-[var(--kova-control-active)] text-[var(--kova-text-primary)]"
+                      : "text-[var(--kova-text-secondary)] hover:text-[var(--kova-text-primary)]"
                   }`}
                 >
                   {opt.label}
@@ -204,7 +225,10 @@ export function OverviewTab({
         </div>
 
         {/* Simulated Top Display Bezel */}
-        <div className="relative flex min-h-[178px] flex-col items-center justify-start bg-[radial-gradient(ellipse_at_top,_rgba(255,255,255,0.045),_transparent_68%),linear-gradient(180deg,_#141923_0%,_#0C0F16_100%)] pb-4">
+        <div
+          className="relative flex min-h-[192px] flex-col items-center justify-start pb-4"
+          style={previewBackdropStyle}
+        >
           <div className="h-[3px] w-full bg-[#050507]" />
           <div className="w-full">
             <ConcaveNotchShell
@@ -225,12 +249,12 @@ export function OverviewTab({
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-8">
           {/* CPU */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#11141B] p-4 transition-colors hover:border-white/[0.14]">
-            <div className="flex items-center justify-between text-[#8E96A8]">
+          <div className="rounded-2xl border border-[var(--kova-border-subtle)] bg-[var(--kova-surface-1)] p-4 transition-colors hover:border-[var(--kova-border-hover)]">
+            <div className="flex items-center justify-between text-[var(--kova-text-secondary)]">
               <span className="flex items-center gap-1.5 text-[12px] font-medium">
                 <CpuIcon size={14} /> CPU
               </span>
-              <span className="kova-tabular text-[12px] font-medium text-[#A1A8B8]">
+              <span className="kova-tabular text-[12px] font-medium text-[var(--kova-text-body)]">
                 {snapshot
                   ? formatTemp(
                       snapshot.cpu.tempCelsius,
@@ -239,26 +263,26 @@ export function OverviewTab({
                   : "--"}
               </span>
             </div>
-            <p className="kova-tabular mt-1 text-[24px] font-semibold tracking-[-0.025em] text-[#F3F5F9]">
+            <p className="kova-tabular mt-1 text-[24px] font-semibold tracking-[-0.025em] text-[var(--kova-text-primary)]">
               {snapshot ? formatPercent(snapshot.cpu.usagePercent) : "--%"}
             </p>
             <div className="mt-2">
               <SparklineChart
                 values={cpuSeries}
                 max={100}
-                strokeColor="#D8E0EE"
+                strokeColor={isLight ? "#1E293B" : "#D8E0EE"}
                 ariaLabel="CPU usage"
               />
             </div>
           </div>
 
           {/* GPU */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#11141B] p-4 transition-colors hover:border-white/[0.14]">
-            <div className="flex items-center justify-between text-[#8E96A8]">
+          <div className="rounded-2xl border border-[var(--kova-border-subtle)] bg-[var(--kova-surface-1)] p-4 transition-colors hover:border-[var(--kova-border-hover)]">
+            <div className="flex items-center justify-between text-[var(--kova-text-secondary)]">
               <span className="flex items-center gap-1.5 text-[12px] font-medium">
                 <GpuIcon size={14} /> GPU
               </span>
-              <span className="kova-tabular text-[12px] font-medium text-[#A1A8B8]">
+              <span className="kova-tabular text-[12px] font-medium text-[var(--kova-text-body)]">
                 {snapshot
                   ? formatTemp(
                       snapshot.gpu.tempCelsius,
@@ -267,39 +291,39 @@ export function OverviewTab({
                   : "--"}
               </span>
             </div>
-            <p className="kova-tabular mt-1 text-[24px] font-semibold tracking-[-0.025em] text-[#F3F5F9]">
+            <p className="kova-tabular mt-1 text-[24px] font-semibold tracking-[-0.025em] text-[var(--kova-text-primary)]">
               {snapshot ? formatPercent(snapshot.gpu.usagePercent) : "--%"}
             </p>
             <div className="mt-2">
               <SparklineChart
                 values={gpuSeries}
                 max={100}
-                strokeColor="#94A3B8"
+                strokeColor={isLight ? "#475569" : "#94A3B8"}
                 ariaLabel="GPU usage"
               />
             </div>
           </div>
 
           {/* RAM */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#11141B] p-4 transition-colors hover:border-white/[0.14]">
-            <div className="flex items-center justify-between text-[#8E96A8]">
+          <div className="rounded-2xl border border-[var(--kova-border-subtle)] bg-[var(--kova-surface-1)] p-4 transition-colors hover:border-[var(--kova-border-hover)]">
+            <div className="flex items-center justify-between text-[var(--kova-text-secondary)]">
               <span className="flex items-center gap-1.5 text-[12px] font-medium">
                 <RamIcon size={14} /> RAM
               </span>
-              <span className="kova-tabular text-[11.5px] text-[#7B8498]">
+              <span className="kova-tabular text-[11.5px] text-[var(--kova-text-muted)]">
                 {snapshot
                   ? `${snapshot.ram.usedGb.toFixed(1)} / ${snapshot.ram.totalGb.toFixed(0)} GB`
                   : "--"}
               </span>
             </div>
-            <p className="kova-tabular mt-1 text-[22px] font-semibold tracking-[-0.025em] text-[#F3F5F9]">
+            <p className="kova-tabular mt-1 text-[22px] font-semibold tracking-[-0.025em] text-[var(--kova-text-primary)]">
               {snapshot ? formatPercent(snapshot.ram.usagePercent) : "--%"}
             </p>
             <div className="mt-2">
               <SparklineChart
                 values={ramSeries}
                 max={100}
-                strokeColor="#A1A8B8"
+                strokeColor={isLight ? "#64748B" : "#A1A8B8"}
                 height={32}
                 ariaLabel="RAM usage"
               />
@@ -307,9 +331,9 @@ export function OverviewTab({
           </div>
 
           {/* Battery & Network */}
-          <div className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#11141B] p-4 transition-colors hover:border-white/[0.14]">
+          <div className="flex flex-col justify-between rounded-2xl border border-[var(--kova-border-subtle)] bg-[var(--kova-surface-1)] p-4 transition-colors hover:border-[var(--kova-border-hover)]">
             <div>
-              <div className="flex items-center justify-between text-[#8E96A8]">
+              <div className="flex items-center justify-between text-[var(--kova-text-secondary)]">
                 <span className="flex items-center gap-1.5 text-[12px] font-medium">
                   <BatteryIcon
                     size={14}
@@ -319,11 +343,13 @@ export function OverviewTab({
                 </span>
                 {snapshot?.battery && (
                   <span
-                    className={`kova-tabular text-[12px] font-medium ${
-                      snapshot.battery.status === "charging"
-                        ? "text-[#34D399]"
-                        : "text-[#D6DCE8]"
-                    }`}
+                    className="kova-tabular text-[12px] font-medium"
+                    style={{
+                      color:
+                        snapshot.battery.status === "charging"
+                          ? "var(--kova-ok)"
+                          : "var(--kova-text-body)",
+                    }}
                   >
                     {formatWatts(
                       snapshot.battery.watts,
@@ -334,33 +360,33 @@ export function OverviewTab({
               </div>
               {snapshot?.battery ? (
                 <div className="mt-1 flex items-baseline gap-2">
-                  <span className="kova-tabular text-[22px] font-semibold tracking-[-0.025em] text-[#F3F5F9]">
+                  <span className="kova-tabular text-[22px] font-semibold tracking-[-0.025em] text-[var(--kova-text-primary)]">
                     {snapshot.battery.percent}%
                   </span>
-                  <span className="text-[11.5px] text-[#7B8498]">
+                  <span className="text-[11.5px] text-[var(--kova-text-muted)]">
                     {tr.batteryStatus[snapshot.battery.status]}
                   </span>
                 </div>
               ) : (
-                <p className="mt-1.5 text-[14px] font-medium text-[#A1A8B8]">
+                <p className="mt-1.5 text-[14px] font-medium text-[var(--kova-text-secondary)]">
                   {tr.overview.acPower}
                 </p>
               )}
             </div>
 
-            <div className="mt-3 border-t border-white/[0.06] pt-2.5">
+            <div className="mt-3 border-t border-[var(--kova-border-hairline)] pt-2.5">
               <div className="flex items-center justify-between text-[11.5px]">
-                <span className="flex items-center gap-1.5 text-[#8E96A8]">
+                <span className="flex items-center gap-1.5 text-[var(--kova-text-secondary)]">
                   <NetworkIcon size={13} /> {tr.overview.networkCard}
                 </span>
                 <div className="kova-tabular flex items-center gap-2.5 font-medium">
-                  <span className="text-[#38BDF8]">
+                  <span style={{ color: "var(--kova-down)" }}>
                     ↓{" "}
                     {snapshot
                       ? formatNetworkSpeed(snapshot.network.downloadBytesPerSec)
                       : "0 KB/s"}
                   </span>
-                  <span className="text-[#A78BFA]">
+                  <span style={{ color: "var(--kova-up)" }}>
                     ↑{" "}
                     {snapshot
                       ? formatNetworkSpeed(snapshot.network.uploadBytesPerSec)
@@ -372,7 +398,7 @@ export function OverviewTab({
                 <SparklineChart
                   values={netDownSeries}
                   max={2048}
-                  strokeColor="#38BDF8"
+                  strokeColor={isLight ? "#0284C7" : "#38BDF8"}
                   height={22}
                   ariaLabel="Network download"
                 />
@@ -382,14 +408,14 @@ export function OverviewTab({
         </div>
 
         {/* Now Playing Card */}
-        <div className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#11141B] p-4 lg:col-span-4">
+        <div className="flex flex-col justify-between rounded-2xl border border-[var(--kova-border-subtle)] bg-[var(--kova-surface-1)] p-4 lg:col-span-4">
           <div>
             <div className="flex items-center justify-between">
-              <h2 className="text-[12.5px] font-semibold text-[#D6DCE8]">
+              <h2 className="text-[12.5px] font-semibold text-[var(--kova-text-body)]">
                 {tr.overview.mediaTitle}
               </h2>
               {media && (
-                <span className="rounded-md border border-white/10 bg-white/[0.05] px-1.5 py-0.5 text-[10.5px] text-[#A1A8B8]">
+                <span className="rounded-md border border-[var(--kova-border-subtle)] bg-[var(--kova-control-bg)] px-1.5 py-0.5 text-[10.5px] text-[var(--kova-text-secondary)]">
                   {media.sourceApp}
                 </span>
               )}
@@ -403,37 +429,40 @@ export function OverviewTab({
                     alt={media.title}
                     width={84}
                     height={84}
-                    className="h-[84px] w-[84px] rounded-2xl object-cover ring-1 ring-white/12"
+                    className="h-[84px] w-[84px] rounded-2xl object-cover ring-1 ring-black/10 dark:ring-white/12"
                   />
                 ) : (
-                  <div className="flex h-[84px] w-[84px] items-center justify-center rounded-2xl bg-white/[0.05] text-[#7B8498] ring-1 ring-white/10">
+                  <div className="flex h-[84px] w-[84px] items-center justify-center rounded-2xl border border-[var(--kova-border-subtle)] bg-[var(--kova-control-bg)] text-[var(--kova-text-muted)]">
                     <MusicNoteIcon size={28} />
                   </div>
                 )}
-                <p className="mt-3 line-clamp-2 text-[13.5px] font-semibold text-[#F3F5F9]">
+                <p className="mt-3 line-clamp-2 text-[13.5px] font-semibold text-[var(--kova-text-primary)]">
                   {media.title}
                 </p>
-                <p className="mt-0.5 truncate text-[12px] text-[#8E96A8]">
+                <p className="mt-0.5 truncate text-[12px] text-[var(--kova-text-secondary)]">
                   {media.artist || media.album || tr.overview.nowPlayingFallback}
                 </p>
               </div>
             ) : (
-              <div className="mt-6 flex flex-col items-center rounded-xl border border-dashed border-white/[0.08] bg-white/[0.015] px-4 py-8 text-center">
-                <MusicNoteIcon size={22} className="text-[#6E778B]" />
-                <p className="mt-2.5 text-[12.5px] font-medium text-[#A1A8B8]">
+              <div className="mt-6 flex flex-col items-center rounded-xl border border-dashed border-[var(--kova-border-subtle)] bg-[var(--kova-control-bg)] px-4 py-8 text-center">
+                <MusicNoteIcon
+                  size={22}
+                  className="text-[var(--kova-text-muted)]"
+                />
+                <p className="mt-2.5 text-[12.5px] font-medium text-[var(--kova-text-secondary)]">
                   {tr.overview.mediaEmpty}
                 </p>
               </div>
             )}
           </div>
 
-          <div className="mt-4 flex items-center justify-center gap-3 border-t border-white/[0.06] pt-3">
+          <div className="mt-4 flex items-center justify-center gap-3 border-t border-[var(--kova-border-hairline)] pt-3">
             <button
               type="button"
               aria-label={tr.media.prevAria}
               disabled={!media?.canPrev}
               onClick={() => onMediaControl("prev")}
-              className="kova-pressable flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-[#D6DCE8] hover:bg-white/[0.09] disabled:opacity-35"
+              className="kova-pressable flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--kova-border-subtle)] bg-[var(--kova-control-bg)] text-[var(--kova-text-body)] hover:bg-[var(--kova-control-hover)] disabled:opacity-35"
             >
               <PrevTrackIcon size={15} />
             </button>
@@ -446,7 +475,11 @@ export function OverviewTab({
               }
               disabled={!media?.canPlayPause}
               onClick={() => onMediaControl("play_pause")}
-              className="kova-pressable flex h-9 w-11 items-center justify-center rounded-xl bg-[#E5EAF3] text-[#0A0C10] hover:bg-white disabled:opacity-35"
+              className="kova-pressable flex h-9 w-11 items-center justify-center rounded-xl disabled:opacity-35"
+              style={{
+                backgroundColor: "var(--kova-accent-btn-bg)",
+                color: "var(--kova-accent-btn-fg)",
+              }}
             >
               {media?.status === "playing" ? (
                 <PauseIcon size={15} />
@@ -459,7 +492,7 @@ export function OverviewTab({
               aria-label={tr.media.nextAria}
               disabled={!media?.canNext}
               onClick={() => onMediaControl("next")}
-              className="kova-pressable flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-[#D6DCE8] hover:bg-white/[0.09] disabled:opacity-35"
+              className="kova-pressable flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--kova-border-subtle)] bg-[var(--kova-control-bg)] text-[var(--kova-text-body)] hover:bg-[var(--kova-control-hover)] disabled:opacity-35"
             >
               <NextTrackIcon size={15} />
             </button>

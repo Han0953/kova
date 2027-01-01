@@ -1,11 +1,14 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   CloseIcon,
   DashboardIcon,
   KovaMarkIcon,
   MinimizeIcon,
+  MoonIcon,
   NotchIcon,
+  SunIcon,
   SystemIcon,
   TelemetryIcon,
 } from "@/components/icons/KovaIcons";
@@ -18,7 +21,12 @@ import {
 } from "@/hooks/useKova";
 import { getTranslations } from "@/i18n/translations";
 import { kovaBridge } from "@/lib/kovaBridge";
-import type { DashboardTab, MediaAction } from "@/types/kova";
+import type {
+  AppTheme,
+  DashboardTab,
+  MediaAction,
+  PartialKovaConfig,
+} from "@/types/kova";
 import { NotchSettingsTab } from "@/windows/dashboard/NotchSettingsTab";
 import { OverviewTab } from "@/windows/dashboard/OverviewTab";
 import { SystemSettingsTab } from "@/windows/dashboard/SystemSettingsTab";
@@ -33,6 +41,75 @@ export function DashboardWindow() {
   const { snapshot, history } = useKovaTelemetry(30);
   const monitors = useMonitors();
   const tr = getTranslations(config.system.language);
+  const [displayTheme, setDisplayTheme] = useState<AppTheme>(
+    config.system.theme
+  );
+  const themeDelayRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setDisplayTheme(config.system.theme);
+  }, [config.system.theme]);
+
+  useEffect(() => {
+    return () => {
+      if (themeDelayRef.current) clearTimeout(themeDelayRef.current);
+    };
+  }, []);
+
+  const isLight = displayTheme === "light";
+
+  const applySynchronizedTheme = useCallback(
+    (nextTheme: AppTheme) => {
+      if (themeDelayRef.current) clearTimeout(themeDelayRef.current);
+
+      const commitTheme = () => {
+        const doc = document as Document & {
+          startViewTransition?: (cb: () => void) => unknown;
+        };
+        if (
+          !shouldReduceMotion &&
+          typeof doc.startViewTransition === "function"
+        ) {
+          doc.startViewTransition(() => {
+            flushSync(() => {
+              setDisplayTheme(nextTheme);
+            });
+          });
+        } else {
+          setDisplayTheme(nextTheme);
+        }
+        updateConfig({ system: { theme: nextTheme } }).catch(() => {});
+      };
+
+      if (shouldReduceMotion) {
+        commitTheme();
+      } else {
+        // Deliberate micro-delay (65ms) so click feedback settles before full-window atomic crossfade
+        themeDelayRef.current = setTimeout(commitTheme, 65);
+      }
+    },
+    [shouldReduceMotion, updateConfig]
+  );
+
+  const handleDashboardUpdateConfig = useCallback(
+    async (partial: PartialKovaConfig) => {
+      if (partial.system?.theme && partial.system.theme !== displayTheme) {
+        const nextTheme = partial.system.theme;
+        applySynchronizedTheme(nextTheme);
+        return {
+          ...config,
+          system: { ...config.system, theme: nextTheme },
+        };
+      }
+      return updateConfig(partial);
+    },
+    [applySynchronizedTheme, config, displayTheme, updateConfig]
+  );
+
+  const effectiveConfig =
+    displayTheme === config.system.theme
+      ? config
+      : { ...config, system: { ...config.system, theme: displayTheme } };
 
   useEffect(() => {
     if (shouldReduceMotion) {
@@ -85,10 +162,20 @@ export function DashboardWindow() {
     kovaBridge.mediaControl(action).catch(() => {});
   };
 
+  const toggleTheme = () => {
+    applySynchronizedTheme(isLight ? "dark" : "light");
+  };
+
   const bgSessionActive = config.notch.enabled || config.telemetry.trayEnabled;
 
   return (
-    <div className="relative flex h-screen w-screen flex-col overflow-hidden bg-[#0A0C10] text-[#F3F5F9]">
+    <div
+      data-testid="kova-dashboard-root"
+      data-theme={displayTheme}
+      className={`relative flex h-screen w-screen flex-col overflow-hidden bg-[var(--kova-surface-0)] text-[var(--kova-text-primary)] ${
+        isLight ? "kova-theme-light" : "kova-theme-dark"
+      }`}
+    >
       {/* Brief Machined Launch Intro Overlay */}
       <AnimatePresence>
         {showIntro && (
@@ -101,7 +188,7 @@ export function DashboardWindow() {
               scale: 1.03,
               transition: { duration: 0.28, ease: [0.23, 1, 0.32, 1] },
             }}
-            className="pointer-events-none absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#080A0E]"
+            className="pointer-events-none absolute inset-0 z-50 flex flex-col items-center justify-center bg-[var(--kova-intro-bg)]"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.9, filter: "blur(5px)" }}
@@ -114,7 +201,7 @@ export function DashboardWindow() {
               className="flex flex-col items-center gap-3"
             >
               <KovaMarkIcon size={48} className="text-[#E5EAF3]" />
-              <span className="text-[14px] font-semibold tracking-[0.22em] text-[#D6DCE8] uppercase">
+              <span className="text-[14px] font-semibold tracking-[0.22em] text-[var(--kova-text-body)] uppercase">
                 Kova
               </span>
             </motion.div>
@@ -133,24 +220,29 @@ export function DashboardWindow() {
             kovaBridge.startDraggingMainWindow().catch(() => {});
           }
         }}
-        className="flex h-11 shrink-0 items-center justify-between border-b border-white/[0.07] bg-[#0D1016] px-3.5"
+        className="flex h-11 shrink-0 items-center justify-between bg-[var(--kova-surface-chrome)] px-3.5"
       >
         <div className="flex items-center gap-2.5">
           <KovaMarkIcon size={20} className="text-[#E5EAF3]" />
-          <span className="text-[13px] font-semibold tracking-[0.01em] text-[#F3F5F9]">
+          <span className="text-[13px] font-semibold tracking-[0.01em] text-[var(--kova-text-primary)]">
             Kova
           </span>
           <span
             className={`hidden items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10.5px] font-medium sm:inline-flex ${
               bgSessionActive
-                ? "border-[#34D399]/25 bg-[#34D399]/10 text-[#34D399]"
-                : "border-white/[0.08] bg-white/[0.03] text-[#8E96A8]"
+                ? isLight
+                  ? "border-[#059669]/25 bg-[#059669]/10 text-[#059669]"
+                  : "border-[#34D399]/25 bg-[#34D399]/10 text-[#34D399]"
+                : "border-[var(--kova-border-subtle)] bg-[var(--kova-control-bg)] text-[var(--kova-text-secondary)]"
             }`}
           >
             <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                bgSessionActive ? "bg-[#34D399]" : "bg-[#6E778B]"
-              }`}
+              className="h-1.5 w-1.5 rounded-full"
+              style={{
+                backgroundColor: bgSessionActive
+                  ? "var(--kova-ok)"
+                  : "var(--kova-text-muted)",
+              }}
             />
             {bgSessionActive ? tr.status.bgActive : tr.status.standby}
           </span>
@@ -159,12 +251,26 @@ export function DashboardWindow() {
         <div className="flex items-center gap-1">
           <button
             type="button"
+            data-testid="btn-quick-theme-toggle"
+            aria-label={tr.systemSettings.themeLabel}
+            title={
+              isLight
+                ? tr.systemSettings.themeDark
+                : tr.systemSettings.themeLight
+            }
+            onClick={toggleTheme}
+            className="kova-pressable flex h-7 w-8 items-center justify-center rounded-lg text-[var(--kova-text-secondary)] hover:bg-[var(--kova-control-hover)] hover:text-[var(--kova-text-primary)]"
+          >
+            {isLight ? <MoonIcon size={14} /> : <SunIcon size={14} />}
+          </button>
+          <button
+            type="button"
             aria-label={tr.window.minimize}
             title={tr.window.minimize}
             onClick={() => {
               kovaBridge.minimizeMainWindow().catch(() => {});
             }}
-            className="kova-pressable flex h-7 w-8 items-center justify-center rounded-lg text-[#A1A8B8] hover:bg-white/[0.08] hover:text-[#F3F5F9]"
+            className="kova-pressable flex h-7 w-8 items-center justify-center rounded-lg text-[var(--kova-text-secondary)] hover:bg-[var(--kova-control-hover)] hover:text-[var(--kova-text-primary)]"
           >
             <MinimizeIcon size={13} />
           </button>
@@ -175,7 +281,7 @@ export function DashboardWindow() {
             onClick={() => {
               kovaBridge.hideMainWindow().catch(() => {});
             }}
-            className="kova-pressable flex h-7 w-8 items-center justify-center rounded-lg text-[#A1A8B8] hover:bg-white/[0.1] hover:text-[#F3F5F9]"
+            className="kova-pressable flex h-7 w-8 items-center justify-center rounded-lg text-[var(--kova-text-secondary)] hover:bg-[var(--kova-control-hover)] hover:text-[var(--kova-text-primary)]"
           >
             <CloseIcon size={13} />
           </button>
@@ -185,7 +291,7 @@ export function DashboardWindow() {
       {/* Main Split Shell */}
       <div className="flex min-h-0 flex-1">
         {/* Sidebar Navigation (Clean, No Quit Button) */}
-        <aside className="flex w-[200px] shrink-0 flex-col justify-between border-r border-white/[0.07] bg-[#0D1016] p-3">
+        <aside className="flex w-[200px] shrink-0 flex-col justify-between border-r border-[var(--kova-border-subtle)] bg-[var(--kova-surface-chrome)] p-3">
           <nav aria-label="Main navigation" className="space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -200,8 +306,8 @@ export function DashboardWindow() {
                   onClick={() => setActiveTab(item.id)}
                   className={`relative flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium transition-colors ${
                     isActive
-                      ? "text-[#F3F5F9]"
-                      : "text-[#8E96A8] hover:text-[#D6DCE8]"
+                      ? "text-[var(--kova-text-primary)]"
+                      : "text-[var(--kova-text-secondary)] hover:text-[var(--kova-text-primary)]"
                   }`}
                 >
                   {isActive && (
@@ -212,7 +318,7 @@ export function DashboardWindow() {
                           ? { duration: 0.12 }
                           : KOVA_SPRINGS.tabIndicator
                       }
-                      className="absolute inset-0 rounded-xl border border-white/[0.1] bg-white/[0.07]"
+                      className="absolute inset-0 rounded-xl border border-[var(--kova-border-subtle)] bg-[var(--kova-control-active)]"
                     />
                   )}
                   <Icon size={15} className="relative z-10 shrink-0" />
@@ -223,26 +329,26 @@ export function DashboardWindow() {
           </nav>
 
           {/* Minimal Session Status Footer */}
-          <div className="rounded-xl border border-white/[0.06] bg-[#11141B] px-3 py-2.5 text-[11px]">
-            <div className="flex items-center justify-between text-[#8E96A8]">
+          <div className="rounded-xl border border-[var(--kova-border-subtle)] bg-[var(--kova-surface-1)] px-3 py-2.5 text-[11px]">
+            <div className="flex items-center justify-between text-[var(--kova-text-secondary)]">
               <span>{tr.nav.notch}</span>
               <span
                 className={
                   config.notch.enabled
-                    ? "font-medium text-[#34D399]"
-                    : "text-[#6E778B]"
+                    ? "font-medium text-[var(--kova-ok)]"
+                    : "text-[var(--kova-text-muted)]"
                 }
               >
                 {config.notch.enabled ? tr.status.on : tr.status.off}
               </span>
             </div>
-            <div className="mt-1 flex items-center justify-between text-[#8E96A8]">
+            <div className="mt-1 flex items-center justify-between text-[var(--kova-text-secondary)]">
               <span>Tray</span>
               <span
                 className={
                   config.telemetry.trayEnabled
-                    ? "font-medium text-[#34D399]"
-                    : "text-[#6E778B]"
+                    ? "font-medium text-[var(--kova-ok)]"
+                    : "text-[var(--kova-text-muted)]"
                 }
               >
                 {config.telemetry.trayEnabled ? tr.status.on : tr.status.off}
@@ -272,32 +378,32 @@ export function DashboardWindow() {
             >
               {activeTab === "overview" && (
                 <OverviewTab
-                  config={config}
+                  config={effectiveConfig}
                   media={media}
                   snapshot={snapshot}
                   history={history}
-                  onUpdateConfig={updateConfig}
+                  onUpdateConfig={handleDashboardUpdateConfig}
                   onMediaControl={handleMediaControl}
                 />
               )}
               {activeTab === "notch" && (
                 <NotchSettingsTab
-                  config={config}
+                  config={effectiveConfig}
                   monitors={monitors}
-                  onUpdateConfig={updateConfig}
+                  onUpdateConfig={handleDashboardUpdateConfig}
                 />
               )}
               {activeTab === "telemetry" && (
                 <TelemetrySettingsTab
-                  config={config}
+                  config={effectiveConfig}
                   snapshot={snapshot}
-                  onUpdateConfig={updateConfig}
+                  onUpdateConfig={handleDashboardUpdateConfig}
                 />
               )}
               {activeTab === "system" && (
                 <SystemSettingsTab
-                  config={config}
-                  onUpdateConfig={updateConfig}
+                  config={effectiveConfig}
+                  onUpdateConfig={handleDashboardUpdateConfig}
                   onResetConfig={resetConfig}
                   onQuitApp={() => {
                     kovaBridge.quitApp().catch(() => {});
