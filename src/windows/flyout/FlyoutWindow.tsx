@@ -50,6 +50,7 @@ export function FlyoutWindow() {
         <TelemetryCardView
           config={config.telemetry}
           snapshot={snapshot}
+          language={config.system.language}
           onOpenDashboard={(tab) => {
             kovaBridge.openDashboard(tab).catch(() => {});
           }}

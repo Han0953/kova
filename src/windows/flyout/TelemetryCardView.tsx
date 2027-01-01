@@ -9,8 +9,8 @@ import {
   RamIcon,
   SystemIcon,
 } from "@/components/icons/KovaIcons";
+import { getTranslations } from "@/i18n/translations";
 import {
-  formatBatteryStatusLabel,
   formatNetworkSpeed,
   formatPercent,
   formatTemp,
@@ -19,11 +19,12 @@ import {
   getThermalTone,
   type MetricTone,
 } from "@/lib/formatters";
-import type { TelemetryConfig, TelemetrySnapshot } from "@/types/kova";
+import type { Language, TelemetryConfig, TelemetrySnapshot } from "@/types/kova";
 
 interface TelemetryCardViewProps {
   config: TelemetryConfig;
   snapshot: TelemetrySnapshot | null;
+  language?: Language;
   previewMode?: boolean;
   onOpenDashboard?: (tab?: string) => void;
   onQuit?: () => void;
@@ -58,10 +59,12 @@ function toneBarColor(tone: MetricTone): string {
 export function TelemetryCardView({
   config,
   snapshot,
+  language = "en",
   previewMode = false,
   onOpenDashboard,
   onQuit,
 }: TelemetryCardViewProps) {
+  const tr = getTranslations(language);
   const vm = config.visibleMetrics;
   const showCpu = vm.cpuUsage || vm.cpuTemp;
   const showGpu = vm.gpuUsage || vm.gpuTemp;
@@ -85,31 +88,29 @@ export function TelemetryCardView({
   return (
     <div
       data-testid="kova-flyout-card"
-      className="w-[336px] overflow-hidden rounded-[18px] border border-white/[0.11] bg-[#10131A]/95 text-[#F3F5F9] shadow-[0_18px_42px_rgba(0,0,0,0.62)] backdrop-blur-xl"
+      className="w-[332px] overflow-hidden rounded-[18px] border border-white/[0.11] bg-[#0F1219]/96 text-[#F3F5F9] shadow-[0_18px_42px_rgba(0,0,0,0.62)] backdrop-blur-xl"
     >
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-white/[0.07] px-3.5 py-2.5">
+      {/* Minimal Header */}
+      <div className="flex items-center justify-between border-b border-white/[0.06] px-3.5 py-2.5">
         <div className="flex items-center gap-2">
-          <KovaMarkIcon size={18} className="text-[#E5EAF3]" />
-          <span className="text-[12.5px] font-semibold tracking-[0.02em] text-[#F3F5F9]">
+          <KovaMarkIcon size={17} className="text-[#E5EAF3]" />
+          <span className="text-[12.5px] font-semibold tracking-[0.01em] text-[#F3F5F9]">
             Kova
           </span>
-          <span className="flex items-center gap-1.5 rounded-md bg-white/[0.05] px-1.5 py-0.5 text-[10.5px] font-medium text-[#A1A8B8]">
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                snapshot ? "bg-[#34D399]" : "bg-[#7B8498]"
-              }`}
-            />
-            {snapshot ? "Live" : "Memuat"}
-          </span>
+          <span
+            aria-label={snapshot ? tr.status.live : tr.status.loading}
+            className={`h-1.5 w-1.5 rounded-full ${
+              snapshot ? "bg-[#34D399]" : "bg-[#7B8498]"
+            }`}
+          />
         </div>
 
         <div className="flex items-center gap-1">
           {!previewMode && onOpenDashboard && (
             <button
               type="button"
-              aria-label="Buka Dashboard dan Pengaturan"
-              title="Buka Dashboard & Pengaturan"
+              aria-label={tr.flyout.openDashboardAria}
+              title={tr.flyout.openDashboardAria}
               onClick={() => onOpenDashboard("telemetry")}
               className="kova-pressable flex h-7 w-7 items-center justify-center rounded-lg text-[#A1A8B8] hover:bg-white/[0.08] hover:text-[#F3F5F9]"
             >
@@ -119,8 +120,8 @@ export function TelemetryCardView({
           {!previewMode && onQuit && (
             <button
               type="button"
-              aria-label="Keluar dari Kova"
-              title="Keluar dari Kova"
+              aria-label={tr.flyout.quitAria}
+              title={tr.flyout.quitAria}
               onClick={onQuit}
               className="kova-pressable flex h-7 w-7 items-center justify-center rounded-lg text-[#A1A8B8] hover:bg-[#F87171]/15 hover:text-[#F87171]"
             >
@@ -130,7 +131,7 @@ export function TelemetryCardView({
         </div>
       </div>
 
-      {/* Body */}
+      {/* Clean Metrics Body (No Footer Clutter) */}
       <div className="p-3">
         {!hasAnyMetric ? (
           <div
@@ -138,11 +139,7 @@ export function TelemetryCardView({
             className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 bg-white/[0.02] px-4 py-6 text-center"
           >
             <p className="text-[12.5px] font-medium text-[#D6DCE8]">
-              Belum ada metrik yang dipilih
-            </p>
-            <p className="mt-1 text-[11px] text-[#7B8498]">
-              Aktifkan minimal satu sensor di pengaturan Telemetry agar muncul
-              di kartu ini.
+              {tr.flyout.emptyTitle}
             </p>
             {!previewMode && onOpenDashboard && (
               <button
@@ -150,7 +147,7 @@ export function TelemetryCardView({
                 onClick={() => onOpenDashboard("telemetry")}
                 className="kova-pressable mt-3 rounded-lg border border-white/14 bg-white/[0.07] px-3 py-1.5 text-[11.5px] font-medium text-[#F3F5F9] hover:bg-white/[0.12]"
               >
-                Atur Metrik di Settings
+                {tr.flyout.emptyAction}
               </button>
             )}
           </div>
@@ -162,7 +159,7 @@ export function TelemetryCardView({
             {[0, 1, 2, 3].map((idx) => (
               <div
                 key={idx}
-                className="h-[74px] animate-pulse rounded-xl border border-white/[0.06] bg-white/[0.03]"
+                className="h-[72px] animate-pulse rounded-xl border border-white/[0.06] bg-white/[0.03]"
               />
             ))}
           </div>
@@ -188,7 +185,7 @@ export function TelemetryCardView({
                       </span>
                     )}
                   </div>
-                  <div className="mt-1.5 flex items-baseline justify-between">
+                  <div className="mt-1.5">
                     <span className="kova-tabular text-[19px] font-semibold tracking-[-0.02em] text-[#F3F5F9]">
                       {vm.cpuUsage
                         ? formatPercent(snapshot.cpu.usagePercent)
@@ -203,7 +200,8 @@ export function TelemetryCardView({
                           width: "100%",
                           transform: `scaleX(${Math.max(0.02, snapshot.cpu.usagePercent / 100)})`,
                           backgroundColor: toneBarColor(cpuTone),
-                          transition: "transform 360ms cubic-bezier(0.23, 1, 0.32, 1)",
+                          transition:
+                            "transform 360ms cubic-bezier(0.23, 1, 0.32, 1)",
                         }}
                       />
                     </div>
@@ -230,7 +228,7 @@ export function TelemetryCardView({
                       </span>
                     )}
                   </div>
-                  <div className="mt-1.5 flex items-baseline justify-between">
+                  <div className="mt-1.5">
                     <span className="kova-tabular text-[19px] font-semibold tracking-[-0.02em] text-[#F3F5F9]">
                       {vm.gpuUsage
                         ? formatPercent(snapshot.gpu.usagePercent)
@@ -245,7 +243,8 @@ export function TelemetryCardView({
                           width: "100%",
                           transform: `scaleX(${Math.max(0.02, (snapshot.gpu.usagePercent ?? 0) / 100)})`,
                           backgroundColor: toneBarColor(gpuTone),
-                          transition: "transform 360ms cubic-bezier(0.23, 1, 0.32, 1)",
+                          transition:
+                            "transform 360ms cubic-bezier(0.23, 1, 0.32, 1)",
                         }}
                       />
                     </div>
@@ -265,7 +264,8 @@ export function TelemetryCardView({
                       RAM
                     </span>
                     <span className="kova-tabular text-[10.5px] text-[#7B8498]">
-                      {snapshot.ram.usedGb.toFixed(1)}/{snapshot.ram.totalGb.toFixed(0)} GB
+                      {snapshot.ram.usedGb.toFixed(1)}/
+                      {snapshot.ram.totalGb.toFixed(0)} GB
                     </span>
                   </div>
                   <div className="mt-1.5">
@@ -280,7 +280,8 @@ export function TelemetryCardView({
                         width: "100%",
                         transform: `scaleX(${Math.max(0.02, snapshot.ram.usagePercent / 100)})`,
                         backgroundColor: toneBarColor(ramTone),
-                        transition: "transform 360ms cubic-bezier(0.23, 1, 0.32, 1)",
+                        transition:
+                          "transform 360ms cubic-bezier(0.23, 1, 0.32, 1)",
                       }}
                     />
                   </div>
@@ -299,7 +300,7 @@ export function TelemetryCardView({
                         size={13}
                         charging={snapshot.battery?.status === "charging"}
                       />
-                      Baterai
+                      {tr.flyout.battery}
                     </span>
                     {snapshot.battery && (
                       <span
@@ -325,7 +326,7 @@ export function TelemetryCardView({
                           {snapshot.battery.percent}%
                         </span>
                         <span className="truncate text-[10.5px] text-[#7B8498]">
-                          {formatBatteryStatusLabel(snapshot.battery.status)}
+                          {tr.batteryStatus[snapshot.battery.status]}
                         </span>
                       </div>
                       <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
@@ -349,10 +350,10 @@ export function TelemetryCardView({
                   ) : (
                     <div className="mt-2">
                       <p className="text-[13px] font-medium text-[#D6DCE8]">
-                        Daya AC
+                        {tr.flyout.acPower}
                       </p>
                       <p className="text-[10.5px] text-[#7B8498]">
-                        Tanpa baterai
+                        {tr.flyout.noBattery}
                       </p>
                     </div>
                   )}
@@ -368,7 +369,9 @@ export function TelemetryCardView({
               >
                 <div className="flex items-center gap-2 text-[#8E96A8]">
                   <NetworkIcon size={14} />
-                  <span className="text-[11.5px] font-medium">Jaringan</span>
+                  <span className="text-[11.5px] font-medium">
+                    {tr.flyout.network}
+                  </span>
                 </div>
                 <div className="flex items-center gap-3.5 text-[12px] font-medium">
                   <span className="kova-tabular flex items-center gap-1 text-[#38BDF8]">
@@ -384,14 +387,6 @@ export function TelemetryCardView({
             )}
           </div>
         )}
-      </div>
-
-      {/* Footer status */}
-      <div className="flex items-center justify-between border-t border-white/[0.06] bg-white/[0.015] px-3.5 py-2 text-[10.5px] text-[#7B8498]">
-        <span className="truncate">{snapshot?.gpu.name || "Kova Telemetry"}</span>
-        <span className="kova-tabular shrink-0">
-          {config.pollingIntervalMs / 1000}s
-        </span>
       </div>
     </div>
   );
