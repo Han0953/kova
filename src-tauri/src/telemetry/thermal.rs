@@ -410,7 +410,7 @@ mod win_thermal {
             }
 
             let mut cpu_celsius = None;
-            let mut cpu_source = "Tidak diekspos tanpa Admin / LHM".to_string();
+            let mut cpu_source = "Not exposed without Admin / LHM".to_string();
 
             if let Some(c) = self.read_lhm_temp(false) {
                 cpu_celsius = Some(c);
@@ -418,6 +418,12 @@ mod win_thermal {
             } else if let Some(c) = self.read_acpi_temp() {
                 cpu_celsius = Some(c);
                 cpu_source = "Windows ACPI ThermalZone".to_string();
+            } else if self.amd.is_some() {
+                // Option A: On monolithic AMD Ryzen APUs, CPU & Radeon iGPU share the same silicon die.
+                if let Some(c) = gpu_celsius {
+                    cpu_celsius = Some(c);
+                    cpu_source = "AMD APU Die (atiadlxx.dll)".to_string();
+                }
             }
 
             ThermalSample {
